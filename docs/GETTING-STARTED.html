@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Getting started — Konami&#x27;s Golf (Konami, 1985)</title>
+<title>Getting started — Hole in One (HAL Laboratory, 1984)</title>
 <style>
 :root{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;--linea:#23262e;
   --rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}
@@ -98,4 +98,4 @@ make web        rebuilds this site, drawing the images from the ROM</code></pre>
 <h2 id="how-it-is-put-together">How it is put together</h2>
 <p>The listing is not edited by hand: <code>tools/mkasm.py</code> builds it from a flow trace and a file of notes anchored to addresses, so the comments survive a re-trace. The tracer follows the flow from the entry points; the ones it cannot work out by itself - the interrupt hook and the BASIC command hook - are declared in <code>src/holeinone.entries</code>, each with its reason.</p>
 <p>The images are not captures either: <code>tools/graficos.py</code> draws them by running in Python the same decompressors and the same script interpreter the Z80 runs. If a range or a format were wrong, noise would come out instead of the course.</p>
-<footer><p><em>Konami's Golf</em> was published by Konami for the MSX; its catalogue number is RC-723 and it is 16 KB. All rights in the game remain with their holders. This is preservation, study and documentation work, and the cartridge image is not distributed.</p></footer></div>
+<footer><p><em>Hole in One</em> was published by HAL Laboratory for the MSX in 1984, in a 16 KB cartridge. All rights in the game remain with their holders. This is preservation, study and documentation work, and the cartridge image is not distributed.</p></footer></div>

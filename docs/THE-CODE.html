@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The code — Konami&#x27;s Golf (Konami, 1985)</title>
+<title>The code — Hole in One (HAL Laboratory, 1984)</title>
 <style>
 :root{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;--linea:#23262e;
   --rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}
@@ -99,4 +99,4 @@ audio{display:block;width:100%;max-width:640px;margin:.75rem 0 1.5rem}
 <h2 id="how-it-is-traced">How it is traced</h2>
 <p>The tracer follows the flow from INIT, but there are two places it cannot reach on its own, declared by hand in <code>src/holeinone.entries</code>: the BASIC hook at 0x8010, which is only entered by typing <code>GOLF</code>, and the interrupt handler at 0x94CB, which the game installs itself by writing a <code>jp</code> into H.TIMI.</p>
 <p>Everything else comes out of the trace. Of the 16,384 bytes, 6,065 are code actually reached and 10,319 are data declared one by one, with its format and its proof.</p>
-<footer><p><em>Konami's Golf</em> was published by Konami for the MSX; its catalogue number is RC-723 and it is 16 KB. All rights in the game remain with their holders. This is preservation, study and documentation work, and the cartridge image is not distributed.</p></footer></div>
+<footer><p><em>Hole in One</em> was published by HAL Laboratory for the MSX in 1984, in a 16 KB cartridge. All rights in the game remain with their holders. This is preservation, study and documentation work, and the cartridge image is not distributed.</p></footer></div>

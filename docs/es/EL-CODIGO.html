@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>El código — Konami&#x27;s Golf (Konami, 1985)</title>
+<title>El código — Hole in One (HAL Laboratory, 1984)</title>
 <style>
 :root{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;--linea:#23262e;
   --rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}
@@ -97,4 +97,4 @@ audio{display:block;width:100%;max-width:640px;margin:.75rem 0 1.5rem}
 <h2 id="como-se-traza">Cómo se traza</h2>
 <p>El trazador sigue el flujo desde INIT, pero hay dos sitios a los que no puede llegar solo y van declarados a mano en <code>src/holeinone.entries</code>: el gancho de BASIC de 0x8010, al que sólo se entra escribiendo <code>GOLF</code>, y el manejador de interrupción de 0x94CB, que el propio juego instala escribiendo un <code>jp</code> en H.TIMI.</p>
 <p>Todo lo demás sale del trazado. De los 16.384 bytes, 6.065 son código alcanzado de verdad y 10.319 son datos declarados uno a uno, con su formato y su prueba.</p>
-<footer><p><em>Konami's Golf</em> lo publico Konami para MSX; su numero de catalogo es RC-723 y son 16 KB. Todos los derechos sobre el juego siguen siendo de sus titulares. Este trabajo es de preservacion, estudio y documentacion, y la imagen del cartucho no se distribuye.</p></footer></div>
+<footer><p><em>Hole in One</em> lo publico HAL Laboratory para MSX en 1984, en un cartucho de 16 KB. Todos los derechos sobre el juego siguen siendo de sus titulares. Este trabajo es de preservacion, estudio y documentacion, y la imagen del cartucho no se distribuye.</p></footer></div>
