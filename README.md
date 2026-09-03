@@ -26,7 +26,7 @@ The ROM is **not distributed here**. Put your own dump in the root as
 | bytes explained | 16,384 of 16,384 (100%) |
 | traced code | 6,065 bytes |
 | identified data | 10,319 bytes across 57 named ranges |
-| commented | 391 line comments, 12.7% |
+| commented | 1,290 line comments, 41.9% |
 | routines below 10% | 0 of 358 |
 
 The annotations live apart from the listing, anchored to the address they
@@ -35,7 +35,7 @@ describe, so they survive a re-trace. What the `.notes` holds:
 | | |
 |---|---|
 | named labels | 360 |
-| anchored comments | 331 |
+| anchored comments | 1234 |
 | explained data ranges | 57 |
 
 And the site's pictures are not captures: Python paints them by running the same

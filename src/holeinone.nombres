@@ -20,11 +20,11 @@ L 0x8022 statement_no_es_golf  Sale con acarreo puesto: la BIOS entiende que el 
 L 0x8041 init_monta_la_maquina  Coloca la pila bajo 0xF300, pone a cero 0xE005-0xE01E, monta SCREEN 2 y engancha la interrupcion
 L 0x8069 arranca_la_exhibicion  Rellena 0xE021-0xE02B con 0xD1, deja correr la exhibicion de los dieciocho hoyos y luego pinta el menu
 L 0x808B espera_a_que_suelten  No sigue hasta que el mando deja de estar pulsado
-L 0x8093 menu_espera  El bucle del menu: lee el mando estable y sube o baja el numero de jugadores en (0xE005)
+L 0x8093 menu_espera  El bucle del menu: el disparo empieza la partida; la cruceta mueve el nivel (0xE005) y el numero de jugadores (0xE006)
 L 0x80B4 menu_marca_dos_jugadores  Deja (0xE006) a uno, que es la bandera de "hay segundo jugador"
 L 0x80B8 menu_marca_un_jugador  Deja (0xE006) a cero
 L 0x80B9 menu_guarda_los_jugadores  Escribe en (0xE006) lo que traiga A y repinta
-L 0x80BE menu_sube_la_opcion  Incrementa (0xE005) sin pasar de dos
+L 0x80BE menu_sube_la_opcion  Sube el nivel de dificultad (0xE005) sin pasar de dos: AVERAGE, EXPERT, PRO
 L 0x80C4 menu_repinta  Vuelve a dibujar el menu con la opcion elegida
 L 0x80C7 menu_espera_a_soltar  Espera a que suelten antes de volver al bucle del menu
 L 0x80D1 empieza_partida_nueva  Suena la pista 2, pone a cero los contadores de golpes y marcas, y arranca por el hoyo cero
@@ -46,7 +46,7 @@ L 0x8374 cierra_la_ronda  Escribe el texto de cierre y se queda con la mejor de 
 L 0x8389 guarda_la_mejor_marca  Con dos jugadores compara tambien (0xE016) y guarda la menor
 L 0x8398 vuelve_al_menu  Deja la mejor marca en (0xE018) y salta al menu
 L 0x83A1 repinta_el_campo  Redibuja: el guion de hoyo si el modo alternativo esta puesto, y si no la rejilla ya montada
-L 0x83AE elige_quien_juega  Apaga el modo de dos jugadores y decide de quien es el turno segun las puntuaciones
+L 0x83AE elige_quien_juega  Deja el turno en el jugador 1 y, si hay dos, decide de quien es segun las puntuaciones
 L 0x83C2 mira_el_marcador_del_otro  Si el segundo jugador tiene marca, sigue comparando
 L 0x83C8 pasa_el_turno  Deja (0xE007) a uno: le toca al otro
 L 0x83CE compara_las_puntuaciones  Con las dos puntuaciones de 0xE009 decide el turno y si se enciende el modo alternativo (0xE00F)
@@ -59,20 +59,20 @@ L 0x842A lee_el_jugador  Trae en A la bandera de turno (0xE007)
 L 0x842D elige_la_tabla_del_jugador  HL a 0xE00B, o una mas si toca el segundo jugador
 L 0x8434 elige_la_posicion_del_hoyo  BC a 0xE060 en modo normal y a 0xE05E en el alternativo
 L 0x8440 lee_la_posicion_del_hoyo  HL con la posicion del hoyo del modo que toque
-L 0x844C guarda_el_terreno  Lee lo que hay bajo la bola y lo deja en (0xE040)
+L 0x844C apunta_a_la_bandera  Deja en (0xE040) el rumbo que va de la bola a la bandera
 
 # ======================================================================
 # GEOMETRIA, MARCADOR Y CIFRAS
 # ======================================================================
-L 0x8453 columna_en_pantalla  Diferencia de columna entre la posicion que entra en HL y la de (0xE011), con signo
-L 0x8477 columna_parte_por_dos  Baja un bit las dos parejas a la vez, DE y HL, conservando el signo
-L 0x847F columna_termina  Pasa el resultado a 0x9358, que es donde se cierra la cuenta
+L 0x8453 rumbo_hacia_el_punto  Rumbo de 0 a 255 desde la posicion de partida del golpe hasta el punto que entra en HL
+L 0x8477 rumbo_parte_por_dos  Baja un bit las dos diferencias a la vez, con su signo, hasta que quepan en ocho bits
+L 0x847F rumbo_termina  Con las dos componentes ya recortadas, el arcotangente de 0x9358 cierra la cuenta
 L 0x8482 proyecta_a_pantalla  Lleva la posicion de juego a coordenadas de pantalla indexando tabla_3x8 por el tipo de hoyo
 L 0x84DA sortea_el_signo  Con el campo a 2, saca el signo del registro R de refresco de la memoria: el azar del cartucho
 L 0x84E8 desplaza_la_columna  Suma lo sorteado a (0xE02F)
 L 0x8506 pon_la_bola_en_el_tee  Copia las coordenadas del hoyo a la posicion actual y calcula su columna de pantalla
 L 0x8529 espera_a_que_pare  Da vueltas actualizando la posicion hasta que (0xE058) llega a cero
-L 0x8536 pinta_el_top  Escribe el TOP del jugador 1 y, si hay dos, tambien el del 2
+L 0x8536 pinta_el_top  Escribe las cuatro cifras del marcador: SHOTS de cada jugador y los acumulados TOP, 1UP y 2UP
 L 0x8569 pinta_numero_con_signo  Escribe un mas o un menos y detras el valor absoluto
 L 0x8584 recorta_a_dos_cifras  Por encima de 99 escribe 99, que es lo que cabe
 L 0x858A pinta_el_valor  Manda el valor absoluto ya recortado al escritor de cifras
@@ -90,22 +90,22 @@ L 0x85DF pinta_hoyo_y_par  Escribe el numero de hoyo y su par, y copia la cabece
 L 0x8604 pinta_el_medidor  Dibuja el estado del medidor de golpe que dice (0xE042)
 L 0x8631 pinta_la_barra  Escribe la barra del medidor y su tope
 L 0x8651 pinta_el_resto_del_medidor  Con el paso por debajo de 13 vuelve por el camino corto
-L 0x8699 pinta_el_palo  Dibuja el icono del palo segun el terreno que haya bajo la bola (0xE046)
-L 0x86AF pinta_las_distancias  Escribe las cifras de distancia en 0x1983 y 0x19A3
+L 0x8699 pinta_el_desnivel  Dibuja la flecha del desnivel del terreno, el sprite 5, con el rumbo de los tres bits bajos de (0xE046)
+L 0x86AF pinta_los_metros_del_desnivel  Escribe los metros del desnivel, que son los bits 3 a 6 de (0xE046), con su m al lado
 L 0x86CE pinta_separador  Escribe el guion bajo que separa las dos cifras
 L 0x86D6 pinta_el_viento  Escribe la fuerza del viento y su flecha de direccion en 0x1B18
 L 0x86ED pinta_cabecera_de_cifra  Escribe el rotulillo que va delante de cada distancia
-L 0x8700 pinta_la_marca_del_hoyo  En modo normal, marca donde cae el hoyo en el minimapa de 0x1B0C
+L 0x8700 pon_los_sprites_de_la_bandera  Coloca los dos sprites del asta de la bandera sobre la casilla del hoyo
 
 # ======================================================================
 # LA SECUENCIA DE UN GOLPE
 # ======================================================================
 L 0x8198 mira_como_ha_quedado  Espera, recarga los patrones y clasifica el angulo para decidir que ha pasado con el golpe
 L 0x81D2 muestra_el_mensaje  Escribe el mensaje elegido y vuelve al bucle del turno
-L 0x81D8 muestra_el_otro_mensaje  El mismo camino con el mensaje de 0x87C5
-L 0x81E0 apunta_la_caida  Copia la posicion de caida a 0xE02F/0xE032 y suma un golpe al jugador
-L 0x81FA reanuda_el_hoyo  Reinicia el PSG, escribe el texto de 0x87DB y vuelve a colocar la bola
-L 0x8222 secuencia_de_fin_de_hoyo  Marca el estado 2, proyecta la posicion, recarga patrones y escribe el par
+L 0x81D8 muestra_el_mensaje_de_bunker  Escribe BUNKER y vuelve al bucle del turno
+L 0x81E0 cae_en_el_agua  La bola ha caido al agua: la deja en el punto en el que entro y suma un golpe de penalizacion
+L 0x81FA vuelve_al_tee_por_ob  Fuera de limites: escribe OB, devuelve la bola al sitio desde el que se tiro y suma un golpe
+L 0x8222 la_bola_llega_al_green  La bola esta en el green: estado 2, escribe los golpes que ha costado con su ON, y el turno siguiente se juega en la vista del green
 L 0x8240 avanza_el_estado_del_turno  Sube el estado del jugador (iy+0) si estaba a cero
 L 0x8249 guarda_golpes_y_par  Deja la posicion en el registro del jugador, en los campos +0 y +2
 L 0x8259 pasa_a_la_fanfarria  Corta por lo sano hacia la musica de fin de hoyo
@@ -119,7 +119,7 @@ L 0x82DC recorre_la_tabla_de_mensajes  Lee un puntero de la tabla y lo desplaza 
 # ======================================================================
 # TEXTOS, AZAR Y ARRANQUE DE LA EXHIBICION
 # ======================================================================
-L 0x8739 borra_la_marca_del_hoyo  Devuelve el minimapa de 0x1B0C a su dibujo de reposo
+L 0x8739 esconde_los_sprites_de_la_bandera  Deja los dos sprites del asta fuera de pantalla con un 0xD1 en su fila
 L 0x8747 muestra_texto_y_espera  Escribe las dos lineas de texto y se para 120 fotogramas
 L 0x874F escribe_dos_lineas  Manda siete celdas a 0x1A42 y otras siete a 0x1A62
 L 0x8758 escribe_una_linea  Siete celdas por el guion de texto de 0x9596
@@ -136,7 +136,7 @@ L 0x8896 copia_un_renglon  Copia doce celdas de texto a la rejilla
 L 0x889C copia_cinco_filas  Prepara las cinco filas de media mitad del rotulo
 L 0x889E copia_catorce_celdas  Cada fila del rotulo son catorce celdas
 L 0x88A0 copia_la_fila_del_rotulo  Copia la fila y salta seis celdas para caer en la siguiente
-L 0x89A8 pinta_el_modo_elegido  Elige uno de los tres punteros de tabla_modos_89d4 con (0xE005) y escribe su rotulo
+L 0x89A8 pinta_el_modo_elegido  Escribe el rotulo del nivel elegido (0xE005) y mueve la flecha de 1/2 jugadores segun (0xE006)
 L 0x89DA fundido_de_borde  Veinte pasos de parpadeo del borde de la pantalla
 L 0x89DE fundido_sube  Los veinte pasos hacia arriba, callando el PSG en cada uno
 L 0x89EA fundido_baja  Los mismos veinte hacia abajo
@@ -146,11 +146,11 @@ L 0x8A15 golpe_arranca  Dibuja el palo, limpia los indicadores de estado y guard
 # ======================================================================
 # EL MEDIDOR, EL PALO Y EL VIENTO
 # ======================================================================
-L 0x8A63 clasifica_la_fuerza  Dobla el estado y busca (0xE062) entre los umbrales de 0x8A9A
-L 0x8A7C compara_con_el_siguiente  Prueba el umbral de al lado y guarda la diferencia en (0xE043)
-L 0x8A89 fuerza_fuera_de_rango  Sale por el camino de 0x9AE6 cuando no encaja en ningun tramo
-L 0x8A8F recorta_la_fuerza  Nada por encima de nueve
-L 0x8A95 invierte_la_fuerza  Once menos el valor: la escala del medidor va al reves
+L 0x8A63 mide_el_error_de_la_curva  Mide si el medidor de CURVE se ha parado dentro de la ventana de su palo, y convierte el error en efecto
+L 0x8A7C mide_el_error_por_arriba  Prueba el umbral alto de la ventana y guarda lo que se paso en (0xE043)
+L 0x8A89 cierra_la_medicion  Con el error ya guardado, monta la pantalla del putt y arranca el golpe
+L 0x8A8F recorta_el_error  El error se recorta a nueve
+L 0x8A95 periodo_del_desvio  Once menos el error: sale el PERIODO con el que se curva la bola, asi que a mas error, mas curva
 L 0x8AB4 elige_el_palo  El bucle del selector de palo, dos fotogramas por paso
 L 0x8AEF palo_corrige_el_siete  Con el palo siete, retrocede uno
 L 0x8AF4 palo_lee_el_mando  Sube o baja el indice de palo segun lo que llegue del mando
@@ -170,40 +170,40 @@ L 0x8B84 palo_da_la_vuelta_arriba  Y por encima de 13 vuelve a cero
 L 0x8B89 palo_repinta  Guarda el indice y redibuja el medidor
 L 0x8B8D fuerza_el_putter  En el modo alternativo el palo es siempre el 14, el putter, y se dibuja su icono
 L 0x8B9D palo_recorta_el_indice  Por encima de 14 baja uno y sale con acarreo
-L 0x8BA4 pinta_el_indice_del_palo  Escribe el numero del palo en 0x1B08
-L 0x8BBC pinta_el_cursor_de_turno  Marca 0x1B03, o cuatro mas alla si juega el segundo
-L 0x8BCD cursor_alterna  Lee lo que hay y lo cambia por el otro dibujo: el parpadeo
-L 0x8BD7 cursor_escribe  Deja el dibujo elegido en la VRAM
-L 0x8BDA limpia_la_racha  Pone la fuerza a cero y la racha a 0xFF
-L 0x8BE3 arranca_la_racha  Sin racha en curso, la enciende subiendo dos el valor base
-L 0x8BEE cuenta_atras_de_la_racha  Baja el contador y apaga la racha al pasar de cero
-L 0x8BFA recorta_la_racha  Por encima de 0x1D la deja en 0x1C y la apaga
+L 0x8BA4 pon_el_sprite_de_la_mira  Coloca el sprite 2, la mira, en el punto al que se esta apuntando
+L 0x8BBC parpadea_el_color_de_la_bola  Cambia el color del sprite de la bola entre el 2 y el del jugador: asi parpadea
+L 0x8BCD parpadea_lee_el_color  Lee el color que hay puesto y elige el otro
+L 0x8BD7 parpadea_escribe_el_color  Y lo deja en la VRAM
+L 0x8BDA arranca_la_barra_de_potencia  Pone la barra de POWER a cero y la deja subiendo
+L 0x8BE3 barra_sube  Sin sentido de bajada marcado, la barra sube de dos en dos
+L 0x8BEE barra_baja  Y si lo esta, baja de uno en uno; al pasar de cero da la vuelta
+L 0x8BFA barra_tope  Por encima de 0x1C, que es el maximo, tambien da la vuelta
 L 0x8C05 espera_para_golpear  Lectura estable del mando para lanzar o soltar el golpe
-L 0x8C30 pinta_el_rumbo_del_viento  Los tres bits de (0xE062)>>2 dan ocho rumbos, dibujados en 0x1A68
-L 0x8C3D borra_la_flecha  Deja de espacios el hueco de la flecha antes de volver a pintarla
-L 0x8C45 pinta_la_fuerza_del_viento  Los dos bits bajos dan la longitud de la flecha
-L 0x8C52 rellena_hasta_el_tope  Completa la fila hasta la columna 0x62
-L 0x8C5D arranca_el_viento  Inicializa fuerza, racha y rumbo en 0xE062-0xE064
+L 0x8C30 pinta_la_barra_de_potencia  Dibuja la barra de POWER: siete celdas desde 0x1A68 hacia la izquierda, con resolucion de cuarto de celda
+L 0x8C3D barra_celdas_enteras  Rellena de bloque macizo las celdas enteras de la barra
+L 0x8C45 barra_celda_partida  Los dos bits bajos eligen uno de los tres trozos de celda, 0x5C a 0x5E
+L 0x8C52 barra_borra_el_resto  Borra lo que quede de barra, hasta la celda 0x1A62
+L 0x8C5D arranca_el_medidor_de_curva  Arranca el medidor de CURVE: valor a cero, paso segun el nivel y sentido hacia arriba
 
 # ======================================================================
 # EL VUELO DE LA BOLA
 # ======================================================================
-L 0x8C6F mezcla_el_viento  Junta la racha, la base y la variacion de 0xE062-0xE064 en un solo valor
-L 0x8C7D viento_resta_la_variacion  Y lo deja a cero si se pasa por abajo
-L 0x8C86 viento_tope  Por encima de 0x38 apaga la racha
-L 0x8C91 viento_guarda_y_pinta  Fija el valor y repinta su icono en 0x1B1C
-L 0x8CA0 pinta_el_icono_del_viento  Escribe el dibujo del rumbo con su color
+L 0x8C6F mueve_el_medidor_de_curva  Lo mueve arriba y abajo hasta que se pulsa el disparo
+L 0x8C7D curva_resta_el_paso  Le quita el paso, y lo deja en cero si se pasa por abajo
+L 0x8C86 curva_tope  Por encima de 0x38 da la vuelta
+L 0x8C91 curva_guarda_y_pinta  Guarda el valor y redibuja su cursor
+L 0x8CA0 pinta_el_cursor_de_curva  Coloca el cursor del medidor, el sprite 7, en 0x44 menos el valor
 L 0x8CBC centra_las_deltas  Deja las dos deltas de posicion en su punto medio, 0x80
 L 0x8CC7 rueda_la_bola  Con la bola lejos del hoyo, sigue el recorrido rodando paso a paso
-L 0x8CF7 acumula_el_avance  Suma el paso a la posicion y marca el movimiento en curso (0xE051)
+L 0x8CF7 desvia_el_rumbo_al_azar  Suma el desvio al rumbo y marca que la bola ya ha rebotado en el borde del hoyo
 L 0x8D04 mira_si_sigue_rodando  Sale si (0xE054) esta ocupado; si no, espera un fotograma y sigue
-L 0x8D14 extiende_las_deltas  Lleva el signo de las dos deltas a 0xE038 y 0xE03A
+L 0x8D14 descompone_la_velocidad  Convierte velocidad y rumbo en sus dos componentes, (0xE038) y (0xE03A)
 L 0x8D2C dos_pasos_por_fotograma  La bola avanza dos veces por cuadro
 L 0x8D2E bucle_de_vuelo  El paso de la bola en el aire: extiende y acumula las dos deltas
 L 0x8D82 acumula_con_dieciseisavos  Suma las deltas con precision de un dieciseisavo en 0xE037 y 0xE039
-L 0x8DA3 lee_delta_con_signo  Trae la delta ya con su signo extendido
-L 0x8DA8 lee_delta  La misma entrada, sin extender
-L 0x8DAB extiende_a_dieciseis  Lleva el signo de (0xE041) a los dos bytes de HL
+L 0x8DA3 componente_de_fila  La componente de fila: el seno girado noventa grados, o sea el coseno, por el modulo
+L 0x8DA8 componente_de_columna  La componente de columna: el seno del rumbo por el modulo de (0xE041)
+L 0x8DAB escala_por_el_modulo  Multiplica el seno leido por (0xE041) y extiende el signo a HL
 L 0x8DB8 extiende_a_de  El mismo truco sobre DE
 L 0x8DBF prepara_el_golpe  Velocidad a cero, posicion base centrada y estado listo para lanzar
 L 0x8E05 varia_el_efecto  Mezcla un byte del azar con (0xE03E) para que dos golpes iguales no salgan iguales
@@ -211,7 +211,7 @@ L 0x8E1A carga_los_datos_del_palo  Trae de tabla_palos, con IX, los parametros d
 L 0x8E5E anima_el_golpe  Un paso de la bola por fotograma, B veces
 L 0x8E77 mira_si_ha_caido  Avanza y comprueba si la altura se hizo negativa: la bola toca el suelo
 L 0x8EA5 cuenta_los_botes  Cuenta atras de rebotes; al llegar a cero pasa al siguiente tramo
-L 0x8EB1 lee_el_terreno_de_caida  Saca el tipo de terreno de (0xE046) y lo escala para sus dos tablas
+L 0x8EB1 empuja_por_el_desnivel  Al caer, el desnivel del hoyo (0xE046) empuja la bola tantos metros como diga, en su rumbo
 L 0x8EC7 acumula_el_subpixel  Suma el sub-pixel de la coordenada con signo, B veces
 L 0x8EF7 puerta_de_la_fisica  Si (0xE054) esta ocupado no sigue; si no, otro paso de fisica
 L 0x8F09 arranca_el_rodado  Velocidad a cero y tantos pasos como diga (0xE047)
@@ -222,9 +222,9 @@ L 0x8F40 pinta_la_bola  Variables en 0xE021 en modo normal y en 0xE025 en el alt
 L 0x8F50 mueve_la_bola  Actualiza la posicion y le resta el estado de animacion (0xE034)
 L 0x8F62 bola_fuera_de_campo  Con la fila por encima de 0xC0 llama al manejador de fuera de campo
 L 0x8F91 marca_el_segundo_golpe  Enciende el seguimiento del segundo golpe en curso
-L 0x8FB2 marca_reposo  Deja 0xD1, el dibujo de reposo, en (0xE029)
+L 0x8FB2 marca_reposo  Esconde el sprite del golfista dejando 0xD1 en su fila (0xE029)
 L 0x8FB7 clasifica_el_angulo  Con menos de doce pasos, clasifica el angulo por la fila desplazada
-L 0x8FED marca_reposo_aqui  El mismo 0xD1, sobre la casilla que traiga HL
+L 0x8FED marca_reposo_aqui  El mismo 0xD1, sobre la fila de sprite que traiga HL
 L 0x8FF3 limpia_los_sprites  Borra los doce bytes de atributos antes de repintar el marcador
 
 # ======================================================================
@@ -232,7 +232,7 @@ L 0x8FF3 limpia_los_sprites  Borra los doce bytes de atributos antes de repintar
 # ======================================================================
 L 0x902F fuera_de_campo  Levanta (0xE054) y calla el PSG: la bola se ha ido
 L 0x9037 reposo_del_jugador  Deja el dibujo de reposo en las variables del que juega
-L 0x9043 pon_el_reposo  Escribe el 0xD1 y limpia los sprites
+L 0x9043 pon_el_reposo  Esconde el sprite del jugador y vuelca los atributos a la VRAM
 L 0x9047 aplica_los_incrementos  Suma los dos incrementos con signo a (0xE02E) y (0xE031)
 L 0x9067 media_velocidad  Con (0xE048) puesto, parte DE por dos conservando el signo
 L 0x9072 acumula_la_altura  Suma el desplazamiento a (0xE033) y lo recorta si se pasa
@@ -249,16 +249,16 @@ L 0x9120 descuenta_el_temporizador  Guarda A en (0xE04C) y baja el contador de (
 L 0x912C hunde_la_bola  Con el contador por debajo de doce y el estado en agua, la bola se hunde
 L 0x917E corrige_por_el_signo  Con D distinto de cero, complementa E
 L 0x9185 clasifica_la_caida  Limpia las seis banderas de 0xE056-0xE05B y decide donde ha caido la bola
-L 0x91C3 marca_calle  Levanta (0xE056)
-L 0x91C9 mira_si_es_calle  Un bit de color decide entre calle y lo otro
-L 0x91D0 mira_si_es_calle_al_reves  El mismo bit leido con la condicion cambiada
-L 0x91D7 mira_si_es_verde  Sale sin marcar nada si el bit no esta
-L 0x91DB marca_arena  Levanta (0xE05A)
-L 0x91E1 mira_si_es_arena  Junta el bit con el color para distinguir arena
-L 0x91E9 marca_rough  Levanta (0xE057)
-L 0x91EF mira_si_es_rough  La misma pareja de lecturas para el rough
-L 0x91F7 marca_agua  Levanta (0xE059)
-L 0x91FD mira_si_es_green  Levanta (0xE058) cuando el bit dice green
+L 0x91C3 marca_fuera_de_limites  Levanta (0xE056): fuera de limites, que cuesta un golpe y vuelta al sitio del tiro
+L 0x91C9 reparte_los_tiles_bajos  Los tiles por debajo de 0x0D: con el pixel puesto es rough y sin el, fuera de limites
+L 0x91D0 reparte_el_tile_0d  El tile 0x0D, con la condicion al reves
+L 0x91D7 reparte_la_hierba  Los tiles de 0x78 a 0x93: con el pixel puesto es rough y sin el, calle
+L 0x91DB marca_rough  Levanta (0xE05A): la bola esta en el rough
+L 0x91E1 reparte_el_agua  Los tiles de 0x94 a 0xB3: segun el color, rough o agua
+L 0x91E9 marca_agua  Levanta (0xE057): la bola esta en el agua
+L 0x91EF reparte_la_arena  Los tiles de 0xB4 a 0xD1: segun el color, rough o bunker
+L 0x91F7 marca_bunker  Levanta (0xE059): la bola esta en el bunker
+L 0x91FD reparte_el_green  Los tiles de 0xD2 a 0xE8: con el pixel puesto es rough y sin el, green
 L 0x9208 clasifica_por_color  Guarda el estado y reparte segun lo que devuelva la lectura de color
 L 0x921D afina_el_terreno  Cruza el bit del patron con el nibble de color para cerrar el tipo de terreno
 L 0x9257 recupera_la_casilla  Devuelve el puntero guardado
@@ -275,16 +275,16 @@ L 0x92A7 nibble_de_color  Se queda con los cuatro bits bajos, que son el color d
 L 0x92B3 casilla_bajo_la_bola  Fila y columna dentro de la casilla (el resto de dividir por ocho) para indexar tabla_bits
 L 0x9318 valor_absoluto_de_l  Deja L en positivo y sigue con E
 L 0x9320 valor_absoluto_de_e  Y deja E en positivo
-L 0x9327 lee_las_dos_tablas  Toma el par (0xE500+x) y (0xE600+x) de las dos tablas que init expande en la RAM
-L 0x9335 arranca_la_busqueda  Prepara el paso de 0x80 con el que se va a buscar
-L 0x9339 busca_por_restas  Resta y compara contra la tabla hasta dar con el valor: la busqueda inversa del cartucho
-L 0x9350 afina_la_busqueda  Va partiendo el paso por dos hasta agotarlo
-L 0x9358 clasifica_el_cuadrante  Gira la posicion y se queda con los dos bits que dicen el cuadrante
-L 0x936A prepara_el_reparto  Ocho vueltas con el divisor ya colocado
-L 0x936F reparte_por_bits  Ocho pasos de resta y desplazamiento: la division bit a bit
-L 0x9377 reparte_resta  El paso en el que el divisor cabe
-L 0x9379 lee_la_tabla_de_angulos  Con el cociente, entra en la tabla de 0xE800 y corrige 0x40 si hace falta
-L 0x9385 reparte_por_cuadrante  Tres salidas segun el cuadrante guardado en el AF sombra
+L 0x9327 lee_los_dos_cuadrados  Lee en la tabla de 0xE500/0xE600 los cuadrados de L y de E
+L 0x9335 arranca_la_raiz  Prepara el primer paso de la busqueda binaria de la raiz: la mitad de 256
+L 0x9339 busca_la_raiz  Prueba un candidato, compara su cuadrado y baja el paso a la mitad: la raiz cuadrada del cartucho
+L 0x9350 afina_la_raiz  El mismo paso cuando el candidato se ha quedado corto
+L 0x9358 rumbo_desde_las_componentes  Arcotangente de dos argumentos: con las componentes en L y E, saca el rumbo de 0 a 255
+L 0x936A prepara_la_division  Ocho vueltas con el divisor ya colocado
+L 0x936F divide_por_bits  La division bit a bit que da la tangente del angulo
+L 0x9377 division_resta  El paso en el que el divisor cabe
+L 0x9379 lee_el_arcotangente  Con esa tangente, entra en la tabla de 0xE800 y corrige 0x40 si se cambiaron las componentes
+L 0x9385 coloca_en_su_cuadrante  Tres salidas segun el cuadrante que quedo guardado en el AF sombra
 L 0x9391 angulo_restando  El cuadrante en el que el angulo va restado
 L 0x9395 angulo_sumando  Y el que va sumado
 L 0x9399 angulo_medio  El caso de en medio, con desplazamiento de 0x20
@@ -301,18 +301,18 @@ L 0x93D6 multiplica_sigue  La vuelta del bucle
 L 0x93D8 multiplica_pone_el_signo  Devuelve el resultado con el signo que se aparto al empezar
 L 0x93E3 multiplica_devuelve  Sale con la parte alta en A
 L 0x93E5 prepara_la_multiplicacion  Coloca los dos factores y su signo
-L 0x93EB centra_el_valor  Resta 0x40, que es el cero de la escala
-L 0x93ED lee_la_curva  Toma (0xE700+A) de la curva expandida y extiende su signo a DE
-L 0x93F7 expande_la_curva  Convierte las 33 cuentas de tabla_curva en las tablas de la RAM que usan la aritmetica y los angulos
-L 0x93FA expande_y_refleja  Cada pareja se escribe y se refleja a la vez: media tabla vale por la entera
-L 0x9410 expande_toma_la_cuenta  Lee cuantas veces se repite este nivel
-L 0x9411 expande_repite  Escribe el nivel esas veces seguidas
+L 0x93EB gira_noventa_grados  Resta 0x40, que son noventa grados: con eso el mismo seno hace de coseno
+L 0x93ED lee_el_seno  Toma el seno de A en la tabla de 0xE700; el bit alto del angulo es el signo
+L 0x93F7 monta_las_tablas_de_trigonometria  Monta en RAM las tres tablas de la aritmetica del juego: los cuadrados, el arcotangente y el seno
+L 0x93FA tabla_de_cuadrados  Calcula el cuadrado de cada indice de 0 a 255 llamando a la multiplicacion, y lo parte en 0xE5xx y 0xE6xx
+L 0x9410 arcotangente_toma_la_cuenta  Cuantas entradas seguidas valen este angulo
+L 0x9411 arcotangente_repite  Y las escribe
 
 # ======================================================================
 # PANTALLA, MANDOS Y DESCOMPRESORES
 # ======================================================================
-L 0x9425 copia_y_refleja_la_curva  Escribe cada valor en su sitio y en su reflejo, hacia 0xE73F y 0xE740
-L 0x942F copia_media_tabla  El ldir que remata los 128 bytes que faltan
+L 0x9425 tabla_de_senos  Refleja el cuarto de onda de 0x9456 a los dos lados de 0xE73F
+L 0x942F seno_repite_la_media_tabla  Y copia esa media tabla en la otra mitad
 L 0x9496 monta_la_pantalla  SCREEN 2, apaga el video, limpia la tabla de nombres, descomprime los sprites y engancha H.TIMI
 L 0x94CB interrupcion  Un cuadro: marca (0xE429) y deja que el reproductor de PSG avance un paso
 L 0x94D6 espera_un_cuadro  Baja el marcador de cuadro y espera a que la interrupcion lo levante

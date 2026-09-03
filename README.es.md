@@ -27,7 +27,7 @@ La ROM **no se distribuye aqui**. Pon tu propio volcado en la raiz como
 | bytes explicados | 16.384 de 16.384 (100%) |
 | codigo trazado | 6.065 bytes |
 | datos identificados | 10.319 bytes en 57 rangos con nombre |
-| comentado | 391 comentarios de linea, 12,7% |
+| comentado | 1.290 comentarios de linea, 41,9% |
 | rutinas por debajo del 10% | 0 de 358 |
 
 Las anotaciones viven aparte del listado, ancladas a la direccion que explican,
@@ -36,7 +36,7 @@ asi que sobreviven a un retrazado. Lo que hay en el `.notes`:
 | | |
 |---|---|
 | etiquetas con nombre | 360 |
-| comentarios anclados | 331 |
+| comentarios anclados | 1234 |
 | rangos de datos con explicación | 57 |
 
 Y las imagenes de la web no son capturas: las pinta Python ejecutando los mismos
