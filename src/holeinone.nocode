@@ -1,0 +1,6 @@
+# Zonas que NO son codigo aunque el trazado pueda entrar en ellas.
+#
+# EL TEXTO "GOLF" DEL COMANDO. En 0x8024, entre STATEMENT (0x8010) e INIT
+# (0x8028), hay cuatro bytes ASCII "GOLF" que STATEMENT compara contra la
+# sentencia BASIC entrante. Comprobado en el volcado: 47 4F 4C 46.
+0x8024 0x8028   # texto "GOLF" que compara STATEMENT

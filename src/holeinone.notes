@@ -1,0 +1,1137 @@
+# Anotaciones de Hole in One (HAL Laboratory, MSX1, 1984).
+#
+# Cada linea va anclada a una direccion. Directivas: L=etiqueta, C=comentario de
+# linea, B=cabecera de bloque, D=rango de datos, F=anchura de fila. Sin acentos.
+#
+# EL CARTUCHO. 16 KB en la pagina 2 (0x8000-0xBFFF). La cabecera AB declara DOS
+# ganchos: INIT en 0x8028 y STATEMENT en 0x8010. Entre los dos, en 0x8024, van
+# los cuatro bytes ASCII "GOLF" que STATEMENT compara.
+D 0x8000 0x8010 cabecera_ab  Cabecera AB: firma, INIT=0x8028, STATEMENT=0x8010, DEVICE=0, TEXT=0, seis bytes de relleno
+F 0x8000 16
+
+D 0x8024 0x8028 texto_golf  Texto "GOLF" que compara STATEMENT contra la sentencia BASIC entrante
+F 0x8024 4
+
+L 0x8028 init  Punto de entrada que llama la BIOS tras la cabecera AB
+L 0x8010 statement  Gancho de sentencia BASIC no reconocida; compara contra "GOLF"
+
+# ======================================================================
+# EL SONIDO: REPRODUCTOR DE PSG CON OCHO PISTAS, EN LA COLA DEL CARTUCHO
+# ======================================================================
+# 0xBE19 elige una de OCHO pistas por indice (0-7): dobla el indice, lo suma
+# a 0xBE3B y lee un puntero de 16 bits ahi. 0xBE4B/0xBE58 es el interprete
+# que se llama cada interrupcion: (0xE431) es una cuenta atras de fotogramas
+# que se decrementa cada llamada, y solo al llegar a cero se lee el
+# siguiente byte de la pista. Un byte con los dos bits altos a 1 es una NOTA
+# (los 6 bits bajos indexan, x2, la tabla de periodos de tono de 0xBEF5,
+# escribiendo DOS registros de PSG consecutivos por BIOS WRTPSG); con los
+# dos bits altos a 0 es un evento de control (escritura de registro PSG
+# suelta, forma de envolvente en 0x2Dh, "CALL" a otra direccion en 0x34h
+# con pila propia en IX, "RET" en 0x35h, PARADA en 0x3Dh que silencia el
+# mezclador -registro 7- antes de fijar una cuenta atras nueva).
+#
+# Confirmado por simulacion (no solo lectura): siguiendo las ocho pistas
+# byte a byte con el mismo interprete que el codigo, el indice de nota mas
+# alto que usan las ocho es 36, asi que la tabla de periodos acaba ahi.
+# Las pistas 2 y 4 llegan a un 0x3Dh de PARADA explicito sin salirse de su
+# hueco; las otras seis no usan PARADA -viven pegadas unas a otras hasta el
+# final del cartucho, en el orden de sus punteros, y ahi se para de verdad:
+# cuando les toca continuar, ninguna vuelve a sonar antes de que el juego
+# elija otra pista con 0xBE19-, asi que se reparten por ese orden.
+#
+# NOTA DE PROCESO: esta simulacion en Python replica el interprete del
+# codigo, pero NO esta contrastada contra el emulador (a diferencia de las
+# pantallas RLE de mas abajo, que si). Tratarla como muy probable, no como
+# comprobada con una segunda fuente independiente.
+D 0xbe3b 0xbe4b tabla_pistas  Ocho punteros de 16 bits a las pistas de PSG, indexados por 0xBE19
+F 0xbe3b w4
+
+D 0xbef5 0xbf40 tabla_tonos  Periodos de tono del PSG para 37 notas (indice 0-36), pareja fina+gorda por nota
+F 0xbef5 w4
+
+D 0xbf40 0xbfb2 pista_2  Pista de PSG numero 2 de 8 (la mas larga, 114 bytes); termina con un 0x3Dh de PARADA en 0xBFB0 y un byte de relleno
+D 0xbfb2 0xbfc0 pista_4  Pista de PSG numero 4 de 8; termina con un 0x3Dh de PARADA en 0xBFBF
+D 0xbfc0 0xbfce pista_5  Pista de PSG numero 5 de 8; sin PARADA propia, pegada a la pista 3
+D 0xbfce 0xbfdc pista_3  Pista de PSG numero 3 de 8; sin PARADA propia, pegada a la pista 7
+D 0xbfdc 0xbfe2 pista_7  Pista de PSG numero 7 de 8, la mas corta (6 bytes); sin PARADA propia, pegada a la pista 6
+D 0xbfe2 0xbfee pista_6  Pista de PSG numero 6 de 8; sin PARADA propia, pegada a la pista 0
+D 0xbfee 0xbff6 pista_0  Pista de PSG numero 0 de 8; sin PARADA propia, pegada a la pista 1
+D 0xbff6 0xc000 pista_1  Pista de PSG numero 1 de 8, la ultima; sin PARADA propia, llega hasta el final del cartucho
+
+# ======================================================================
+# TABLA EN 0x9435: CUENTAS DE REPETICION PARA UNA CURVA
+# ======================================================================
+# Referenciada por `ld hl,09435h` en 0x940D. Los primeros 33 bytes son
+# cuentas de repeticion (6-12 aprox.): el bucle de 0x9409-0x9419 recorre
+# A=0..32 y por cada valor escribe A esa cantidad de veces seguidas en RAM
+# (0xE800 en adelante), o sea que EXPANDE la tabla por longitud de racha en
+# vez de guardar cada valor suelto -33 "niveles" comprimidos por cuenta-.
+# Los ~64 bytes restantes (0x9456-0x9495, forma de arco: sube de 0x00 a
+# 0xFF en pasos suaves) los usa un segundo bucle (0x941B-0x9434) para
+# construir OTRA copia en 0xE73F/0xE740, leyendo hacia atras desde 0x9495 y
+# escribiendo en dos punteros contiguos a la vez. Sin confirmar el uso final
+# de ninguna de las dos copias en RAM -candidato a curva de potencia o de
+# altura del golpe, pendiente de comprobar en el emulador-.
+D 0x9435 0x9496 tabla_curva  33 cuentas de repeticion seguidas de una curva de 0x00 a 0xFF; expandida a RAM por 0x9409
+F 0x9435 16
+
+# ======================================================================
+# PANTALLA COMPRIMIDA POR RACHAS (RLE) EN 0x960C -- CONTRASTADA CON LA VRAM
+# REAL DE OPENMSX, NO SOLO LEIDA
+# ======================================================================
+# 0x94A9 llama a 0x983C con DE=0x960C (origen, ROM), HL=0x3800 y BC=0x3A60:
+# HL/BC son el CONTADOR de VRAM escrita, no punteros -0x983C compara HL con
+# BC y para cuando son iguales-, o sea que decomprime hasta llenar 0x3800 a
+# 0x3A60 de la VRAM (0x260 = 608 bytes). Formato: byte a byte, si el nibble
+# alto es 0xA (0xA0-0xAF) es una RACHA -el nibble bajo es la cuenta menos
+# dos, y el byte siguiente es el valor que se repite esa cuenta+2 veces-, si
+# no, el byte se escribe literal.
+#
+# Reimplementado el decompresor en Python y comprobado byte a byte contra un
+# volcado real de VRAM de openMSX (tools/omsx_vram.tcl, `Philips_VG_8020`,
+# cartucho arrancado en frio): a los 12 s de reloj emulado los 608 bytes que
+# salen de decodificar 0x960C coinciden AL 100% con la VRAM 0x3800-0x3A60,
+# y la fuente real ocupa solo 0x960C-0x96F5 (233 bytes) -bastante menos que
+# el hueco de 389 bytes que parecia a simple vista-. En ese instante la
+# pantalla visible (capturada con `screenshot -raw`) es el marcador del
+# juego: "HOLE IN ONE" en grande, y a la izquierda TOP/1UP/2UP, SHOTS
+# 1UP/2UP, HOLE, PAR y los indicadores POWER/CURVE/CLUB; abajo a la derecha
+# "(C)HAL 1984 / PRODUCED BY F.NAKAMURA" -la firma del programador, dato
+# raro que vale la pena guardar-. Los registros del VDP en ese instante son
+# 02 E2 06 FF 03 36 07 01 (SCREEN 2, R2=6 -> tabla de nombres en 0x1800, que
+# NO es 0x3800: la de 0x3800 esta escrita pero no es la activa en ese
+# momento, sea de una pantalla previa del arranque o de una que se activa
+# despues -sin confirmar todavia-).
+D 0x960c 0x96f5 sprites_rle  Los diecinueve sprites de 16x16 del juego, comprimidos por rachas; decomprime a 608 bytes en VRAM 0x3800, que es la tabla de PATRONES DE SPRITE -el registro 6 del VDP vale 0x07, o sea 7*0x800-. Identico byte a byte a la VRAM de openMSX
+F 0x960c 16
+
+D 0x96f5 0x9791 guion_hud  Guion que escribe los rotulos del marcador (TOP, 1UP, 2UP, SHOTS, HOLE, PAR, POWER, CURVE, CLUB) en la tabla de nombres VRAM 0x1800, llamado desde 0x9571 con codigos de control mezclados con texto ASCII literal
+F 0x96f5 16
+
+# ======================================================================
+# TABLA DE PATRONES COMPRIMIDA EN 0xB324 -- TAMBIEN CONTRASTADA CON LA VRAM
+# ======================================================================
+# 0x9834 (0x9834) llama, cayendo directo en 0x983C, con DE=0xB324 y el
+# mismo truco de contador HL/BC: el llamador deja BC = HL_actual + 0x800,
+# o sea que SIEMPRE decomprime exactamente 2048 bytes (un tercio de tabla
+# de patrones de SCREEN 2), sea cual sea la VRAM de destino real en ese
+# momento. Decodificado en Python: consume la fuente de 0xB324 a 0xB971
+# (1613 bytes) SIN HUECO NI SOLAPE con la siguiente tabla conocida
+# (0xB971, ver mas abajo) -las dos van pegadas-.
+#
+# Y no hay tres tablas de patrones, hay UNA. 0x9834 pone DE=0xB324 el
+# mismo, asi que las tres llamadas de 0x9505 decomprimen la MISMA fuente
+# en los tres tercios de la pantalla: 2 KB de cartucho valen por los 6 KB
+# de la tabla entera. Lo mismo hace 0x97F7 con 0xB971 y los tres tercios
+# de color.
+#
+# Contrastado byte a byte contra openMSX con tools/graficos.py: los 6144
+# bytes de patrones y los 6144 de color salen IDENTICOS a los del
+# emulador, tanto en la pantalla de titulo como en seis volcados tomados
+# ya dentro de la partida.
+D 0xb324 0xb971 patrones_rle_0  La tabla de patrones (2048 bytes) comprimida por rachas, que 0x9505 decomprime en los tres tercios de la pantalla; identica byte a byte a la VRAM de openMSX
+F 0xb324 16
+
+# ======================================================================
+# EL SEGUNDO FORMATO DE COMPRESION (0x97FF, "parejas"), Y LA CADENA
+# COMPLETA DE CUATRO TABLAS QUE VAN PEGADAS SIN HUECO
+# ======================================================================
+# 0x97FF/0x9806/0x9814 es un descompresor HERMANO de 0x983C pero con un
+# formato distinto: byte de control con el nibble alto a CERO (0x00-0x0F)
+# marca un bloque de repeticion -el nibble bajo es un contador EXTERNO C,
+# el byte siguiente es un contador B, y los dos bytes de despues son un PAR
+# (X,Y) que se escribe alternado B veces, y ese bloque entero se repite
+# C+1 veces-; con el nibble alto distinto de cero, el byte se escribe
+# literal. Reimplementado en Python: NO cuadraba a simple lectura del
+# ensamblador (el `dec c / jp p,0x9823` en 0x982D parecia reenganchar el
+# bucle interior sin recargar B), asi que se resolvio releyendolo como
+# "repetir el bloque entero C+1 veces" en vez de seguir el flujo instruccion
+# a instruccion, y ESO es lo que encaja.
+#
+# OJO CON EL CONTADOR EXTERIOR: en los 128 bloques de las tres tablas de
+# este formato vale CERO, asi que el bloque nunca se repite y las dos
+# lecturas posibles del `dec c / jp p` de 0x982D -reenganchar el bucle
+# interior con B ya agotado, o repetir el bloque entero- dan exactamente
+# el mismo resultado. Este cartucho no distingue entre las dos: no hay
+# dato que lo decida.
+#
+# La prueba, doble como pide el metodo de la serie: las SEIS tablas de
+# esta familia encajan en fuente SIN HUECO NI SOLAPE, una detras de otra
+# -0xB324(rachas,2048)->0xB971(parejas,2048)->0xBB6F(rachas,408)->
+# 0xBCA9(parejas,408)->0xBDAB(rachas,112)->0xBDDB(parejas,112)->0xBE0D,
+# donde empieza el codigo de 0xBE0D-, y ADEMAS el contenido de las que se
+# llegan a ver esta contrastado contra la VRAM de openMSX byte a byte. Las
+# de 0xBB6F y 0xBCA9 son las unicas sin contrastar: se cargan desde
+# 0x9A92, que no entra en los volcados que hay.
+#
+# 0xBB6F decomprime a VRAM 0x1168-0x1300 y 0xBCA9 a 0x3168-0x3300: mismo
+# rango salvo +0x2000, la relacion patron/color tipica de SCREEN 2. Muy
+# probable que 0xBCA9 sea la tabla de color que faltaba, pero como el
+# contenido no esta contrastado contra una VRAM que muestre esa pantalla,
+# se deja dicho como "muy probable" y no como hecho cerrado.
+D 0xb971 0xbb6f patrones_rle_1  Un tercio de tabla de patrones (2048 bytes) comprimido en parejas; encaja sin hueco con las tablas vecinas
+F 0xb971 16
+
+D 0xbb6f 0xbca9 patrones_rle_2  408 bytes de patrones (VRAM 0x1168-0x1300) comprimidos por rachas; encaja sin hueco con las tablas vecinas
+F 0xbb6f 16
+
+D 0xbca9 0xbdab colores_rle  408 bytes comprimidos en parejas hacia VRAM 0x3168-0x3300 (+0x2000 sobre el anterior): la tabla de color que le toca a patrones_rle_2, cargada tambien desde 0x9A92
+F 0xbca9 16
+
+# ======================================================================
+# EL ROTULO DEL JUEGO: LAS DOS TABLAS CORTAS DE 0xBDAB Y 0xBDDB
+# ======================================================================
+# Son las dos que cargan 0x9533 y 0x954A, o sea las seis llamadas de
+# 0x9505 cuando el flag Z llega puesto. Y llega puesto por una entrada a
+# MITAD DE INSTRUCCION: 0x9505 es `or 0AFh`, los bytes F6 AF, pero 0x8829
+# no llama ahi sino a 0x9506, que es el operando -y 0xAF suelto es
+# `xor a`-. Entrando por el segundo byte se ejecuta el operando como
+# instruccion, A se pone a cero y Z se levanta. Llamando a 0x9505 (lo que
+# hace 0x94C2) pasa lo contrario y se cargan las tablas largas. Cada una escribe
+# 112 bytes -catorce tiles, del 0x10 al 0x1D- en cada tercio, encima de la
+# tabla larga que ya estaba: es el unico dibujo del cartucho que se carga
+# aparte, y son las letras de HOLE IN ONE.
+#
+# El destino sale del propio codigo y no de una direccion escrita a ojo:
+# `set 7,l` sube el puntero de VRAM al tile 0x10 del tercio, y
+# `ld b,h / ld a,l / add a,070h / ld c,a` deja el tope 112 bytes mas
+# alla.
+#
+# LAS DOS SE PASAN OCHO BYTES. La fuente de 0xBDAB se agota en 0xBDDB
+# habiendo escrito 104 bytes, pero el descompresor para por el puntero de
+# VRAM, no por la fuente, asi que sigue leyendo: los ocho ultimos bytes
+# del tile 0x1D salen de la cabecera de la tabla de color de 0xBDDB. Y la
+# de color hace lo mismo con los ocho primeros bytes del codigo de
+# 0xBE0D. No es una suposicion: los dieciseis bytes estan asi en la VRAM
+# de openMSX. Sale gratis porque el tile 0x1D no lo usa nadie -las dos
+# mitades del rotulo solo nombran del 0x10 al 0x1C-.
+D 0xbdab 0xbddb rotulo_patron  Los catorce tiles del rotulo HOLE IN ONE (112 bytes a VRAM 0x0080 de cada tercio) comprimidos por rachas; cargada por 0x9533. Se queda ocho bytes corta y el descompresor los completa leyendo la tabla siguiente
+F 0xbdab 16
+
+D 0xbddb 0xbe0d rotulo_color  El color de esos catorce tiles (112 bytes a VRAM 0x2080 de cada tercio) comprimido en parejas; cargada por 0x954A. Tambien se queda ocho bytes corta, y los completa con el principio del codigo de 0xBE0D
+F 0xbddb 16
+
+# ======================================================================
+# TABLA DE TRES REGISTROS DE OCHO BYTES EN 0x84EE
+# ======================================================================
+# Indexada desde 0x8491: indice = ((0xE01C)-3)*8 + (0xE45B), o sea tres
+# registros de 8 bytes (24 = 3x8 exacto). De cada registro se leen el primer
+# byte (a 0xE01D) y el quinto (a 0xE01E) -los otros seis, sin uso
+# confirmado todavia-. 0xE01C huele a "numero de hoyo o de palo": el offset
+# le resta 3 antes de escalar, como si los primeros valores posibles no
+# tuvieran registro propio.
+D 0x84ee 0x8506 tabla_3x8  Tres registros de 8 bytes, indexados por (E01C)-3 y E45B; solo los campos +0 y +4 confirmados
+F 0x84ee 8
+
+# ======================================================================
+# EL CAMPO: LOS 18 HOYOS, CON TABLA DE PUNTEROS EN 0x9C33
+# ======================================================================
+# 0x9863 elige entre dos tablas de punteros de 16 bits segun (0xE00F): con
+# el flag a cero, HL=(0xE000) -que INIT deja apuntando a 0x9C33- indexado
+# por (0xE454); con el flag puesto, HL=0xB1CB indexado por (0xE45B).
+#
+# EL FORMATO DEL GUION (0x9894), leido entero y comprobado:
+#   - Los TRES PRIMEROS BYTES del bloque son la cabecera que 0x9880 copia a
+#     0xE451, y son la paleta de las rachas. Un opcode 0x3n, 0x4n o 0x5n
+#     repite n+1 veces el primero, el segundo o el tercero de esos tres
+#     bytes: el indice sale del nibble alto, y la paleta empieza tres bytes
+#     antes, en 0xE44E, justo para que el 3, el 4 y el 5 caigan en la
+#     cabecera. O sea que cada hoyo declara sus tres materiales y luego
+#     pinta con ellos.
+#   - Cualquier otro byte es una celda literal. Tres de ellos ademas marcan
+#     sitio: 0xE9 deja la bandera en (0xE457), y 0xD9, 0xDD o 0xE3 dejan el
+#     tee en (0xE459) y de paso dicen el PAR del hoyo -3, 4 o 5-, que va a
+#     parar a (0xE01C).
+#   - El 0x21 cierra la rejilla, y detras van TRES DIGITOS ASCII con la
+#     longitud del hoyo en metros, que 0x98F0 copia a 0xE461. El marcador
+#     los escribe tal cual con su "m" al lado.
+#
+# La rejilla son 480 celdas, que 0x9A66 vuelca a la tabla de nombres en
+# veinte columnas por veinticuatro filas desde 0x180B, o sea pegadas a la
+# derecha del panel del marcador.
+#
+# LA PRUEBA, doble. Primera: los DIECIOCHO guiones decodifican a
+# exactamente 480 celdas y cierran con su 0x21, sin sobrar ni faltar un
+# byte en ninguno, y los dieciocho rangos tilan sin hueco ni solape desde
+# 0x9C57 hasta 0xB1CB. Segunda: tools/graficos.py los dibuja y salen
+# IDENTICOS, celda a celda, a seis volcados de VRAM tomados con el juego
+# en marcha en openMSX (hoyos 1 a 5, 480 de 480 en cada uno).
+#
+# El campo que sale es de verdad: par 72 y 6.430 metros, con cuatro pares 3,
+# diez pares 4 y cuatro pares 5.
+D 0x9b6e 0x9ba2 guion_medidor  Guion de animacion del medidor POWER/CURVE/CLUB: registros de 2 bytes (opcode,parametro) hasta 0xFF; el opcode indexa tabla_iconos_golpe y si vale 3 suena la pista de PSG 5. Cuatro puntos de entrada segun (0xE042) y (0xE03E), elegidos en 0x9B1F
+F 0x9b6e 16
+
+D 0x9bcf 0x9c33 tabla_iconos_golpe  Tabla de offsets (doble indirecto) mas los fragmentos graficos pequenos del medidor POWER/CURVE/CLUB; usada por 0x9BA2 desde el guion de DATA_9B6E. Los primeros 7 bytes (07 13 1F 28 32 40 4E) son los offsets de los indices 0-6 que usa ese guion; el resto son mas offsets/fragmentos sin desglosar bloque a bloque
+F 0x9bcf 16
+
+D 0x9c33 0x9c57 tabla_hoyos  18 punteros de 16 bits, uno por hoyo, indexados por (0xE454) via (0xE000)
+F 0x9c33 w6
+
+D 0x9c57 0x9d6e hoyo_01  Guion del hoyo 2 del campo (par 3, 168 metros). Cabecera de tres bytes con los tres tiles de material, rejilla de 20x24 celdas, cierre 0x21 y tres digitos ASCII con la longitud. Decodificado y comprobado celda a celda contra la VRAM de openMSX
+D 0x9d6e 0x9ed7 hoyo_16  Guion del hoyo 17 del campo (par 5, 503 metros). Cabecera de tres bytes con los tres tiles de material, rejilla de 20x24 celdas, cierre 0x21 y tres digitos ASCII con la longitud. Decodificado y comprobado celda a celda contra la VRAM de openMSX
+D 0x9ed7 0xa013 hoyo_02  Guion del hoyo 3 del campo (par 4, 403 metros). Cabecera de tres bytes con los tres tiles de material, rejilla de 20x24 celdas, cierre 0x21 y tres digitos ASCII con la longitud. Decodificado y comprobado celda a celda contra la VRAM de openMSX
+D 0xa013 0xa165 hoyo_07  Guion del hoyo 8 del campo (par 5, 515 metros). Cabecera de tres bytes con los tres tiles de material, rejilla de 20x24 celdas, cierre 0x21 y tres digitos ASCII con la longitud. Decodificado y comprobado celda a celda contra la VRAM de openMSX
+D 0xa165 0xa288 hoyo_13  Guion del hoyo 14 del campo (par 4, 361 metros). Cabecera de tres bytes con los tres tiles de material, rejilla de 20x24 celdas, cierre 0x21 y tres digitos ASCII con la longitud. Decodificado y comprobado celda a celda contra la VRAM de openMSX
+D 0xa288 0xa3c0 hoyo_12  Guion del hoyo 13 del campo (par 5, 539 metros). Cabecera de tres bytes con los tres tiles de material, rejilla de 20x24 celdas, cierre 0x21 y tres digitos ASCII con la longitud. Decodificado y comprobado celda a celda contra la VRAM de openMSX
+D 0xa3c0 0xa4c4 hoyo_09  Guion del hoyo 10 del campo (par 4, 340 metros). Cabecera de tres bytes con los tres tiles de material, rejilla de 20x24 celdas, cierre 0x21 y tres digitos ASCII con la longitud. Decodificado y comprobado celda a celda contra la VRAM de openMSX
+D 0xa4c4 0xa616 hoyo_11  Guion del hoyo 12 del campo (par 4, 344 metros). Cabecera de tres bytes con los tres tiles de material, rejilla de 20x24 celdas, cierre 0x21 y tres digitos ASCII con la longitud. Decodificado y comprobado celda a celda contra la VRAM de openMSX
+D 0xa616 0xa74c hoyo_05  Guion del hoyo 6 del campo (par 4, 387 metros). Cabecera de tres bytes con los tres tiles de material, rejilla de 20x24 celdas, cierre 0x21 y tres digitos ASCII con la longitud. Decodificado y comprobado celda a celda contra la VRAM de openMSX
+D 0xa74c 0xa86f hoyo_04  Guion del hoyo 5 del campo (par 3, 179 metros). Cabecera de tres bytes con los tres tiles de material, rejilla de 20x24 celdas, cierre 0x21 y tres digitos ASCII con la longitud. Decodificado y comprobado celda a celda contra la VRAM de openMSX
+D 0xa86f 0xa988 hoyo_10  Guion del hoyo 11 del campo (par 3, 181 metros). Cabecera de tres bytes con los tres tiles de material, rejilla de 20x24 celdas, cierre 0x21 y tres digitos ASCII con la longitud. Decodificado y comprobado celda a celda contra la VRAM de openMSX
+D 0xa988 0xaaa5 hoyo_03  Guion del hoyo 4 del campo (par 5, 556 metros). Cabecera de tres bytes con los tres tiles de material, rejilla de 20x24 celdas, cierre 0x21 y tres digitos ASCII con la longitud. Decodificado y comprobado celda a celda contra la VRAM de openMSX
+D 0xaaa5 0xab84 hoyo_15  Guion del hoyo 16 del campo (par 3, 187 metros). Cabecera de tres bytes con los tres tiles de material, rejilla de 20x24 celdas, cierre 0x21 y tres digitos ASCII con la longitud. Decodificado y comprobado celda a celda contra la VRAM de openMSX
+D 0xab84 0xac8f hoyo_00  Guion del hoyo 1 del campo (par 4, 331 metros). Cabecera de tres bytes con los tres tiles de material, rejilla de 20x24 celdas, cierre 0x21 y tres digitos ASCII con la longitud. Decodificado y comprobado celda a celda contra la VRAM de openMSX
+D 0xac8f 0xadec hoyo_17  Guion del hoyo 18 del campo (par 4, 378 metros). Cabecera de tres bytes con los tres tiles de material, rejilla de 20x24 celdas, cierre 0x21 y tres digitos ASCII con la longitud. Decodificado y comprobado celda a celda contra la VRAM de openMSX
+D 0xadec 0xaf2f hoyo_14  Guion del hoyo 15 del campo (par 4, 382 metros). Cabecera de tres bytes con los tres tiles de material, rejilla de 20x24 celdas, cierre 0x21 y tres digitos ASCII con la longitud. Decodificado y comprobado celda a celda contra la VRAM de openMSX
+D 0xaf2f 0xb077 hoyo_06  Guion del hoyo 7 del campo (par 4, 312 metros). Cabecera de tres bytes con los tres tiles de material, rejilla de 20x24 celdas, cierre 0x21 y tres digitos ASCII con la longitud. Decodificado y comprobado celda a celda contra la VRAM de openMSX
+D 0xb077 0xb1cb hoyo_08  Guion del hoyo 9 del campo (par 4, 364 metros). Cabecera de tres bytes con los tres tiles de material, rejilla de 20x24 celdas, cierre 0x21 y tres digitos ASCII con la longitud. Decodificado y comprobado celda a celda contra la VRAM de openMSX
+
+D 0xb1cb 0xb1d1 tabla_hoyos_alt  Tres punteros de 16 bits alternativos, indexados por (0xE45B) cuando (0xE00F) esta puesto
+F 0xb1cb w3
+
+D 0xb1d1 0xb23f hoyoalt_00  Guion de campo alternativo con puntero en indice 0 de la tabla 0xB1CB; sin leer el contenido todavia (110 bytes)
+D 0xb23f 0xb2b0 hoyoalt_01  Guion de campo alternativo con puntero en indice 1 de la tabla 0xB1CB; sin leer el contenido todavia (113 bytes)
+D 0xb2b0 0xb324 hoyoalt_02  Guion de campo alternativo con puntero en indice 2 de la tabla 0xB1CB; sin leer el contenido todavia (116 bytes)
+
+D 0x89d4 0x89da tabla_modos_89d4  Tres punteros de 16 bits (0x8975,0x8996,0x899F), indexados por (0xE005) doblado, usados por 0x89A8
+F 0x89d4 w3
+
+D 0x8a11 0x8a15 tabla_color_borde  Cuatro valores para el registro 7 del VDP (color de borde), indexados por (contador>>2)&3: ciclo de color de fondo
+F 0x8a11 4
+
+D 0x8a9a 0x8ab4 tabla_umbral_8a9a  Trece pares de umbrales que se abren simetricos desde el centro (1B/1C, 1A/1D, 19/1E, 18/1F...), comparados contra (0xE062); mecanismo confirmado, significado exacto sin cerrar (candidato a indicador de viento)
+F 0x8a9a 2
+
+D 0x92ab 0x92b3 tabla_bits  Los ocho bits sueltos (80 40 20 10 08 04 02 01), tabla de mascara para poner/mirar un bit por indice
+F 0x92ab 8
+
+D 0x92e2 0x9318 tabla_palos  Tabla de parametros por palo (indexada byte a byte por 0xE042, sin multiplicar): al menos tres campos de unos 13 valores cada uno en los offsets +0x00, +0x1A y +0x27 (leidos por 0x8E1A/0x90A1); trece entradas encaja con un set tipico de palos de golf. Campos sin identificar uno a uno
+F 0x92e2 13
+
+D 0x99dd 0x9a61 tabla_por_hoyo_99dd  Tabla indexada por (0xE454) via (0xE002), el mismo indice que la tabla de hoyos: los primeros 18 bytes (01 03 02 03 01 02 03 02 01 03 01 02 01 03 02 01 03 01) son un tipo 1-3 por hoyo -coincide con los tres registros de tabla_3x8 en 0x84EE-; el resto (114 bytes) sin desglosar
+F 0x99dd 18
+
+D 0x875d 0x87f0 texto_resultados  Textos de resultado de hoyo y terreno: HOLE IN ONE, ALBATROSS, EAGLE, BIRDIE, PAR, BOGEY, DOUBLE BOGEY, TRIPLE BOGEY, FAIRWAY, ROUGH, BUNKER, WATER HAZARD, OB, ON HOLE, OUT
+F 0x875d 16
+
+D 0x87f0 0x87fe tabla_resultados  Siete punteros de 16 bits a los primeros siete textos (HOLE IN ONE a TRIPLE BOGEY), indexados por golpes-menos-par capado a 0-6, usados en 0x8304
+F 0x87f0 w7
+
+D 0x8668 0x8699 tabla_iconos_palo  Tabla de 16 registros de 3 bytes (mas 1 byte de relleno) indexada por (0xE042)*3 (el palo): dos bytes van a VRAM 0x1AE7 y el primero, combinado con (0xE005), dibuja el icono en VRAM 0x1B22-0x1B24; junto a la constante fija de 0x8695 monta el indicador CLUB
+F 0x8668 16
+
+D 0x88b0 0x89a8 datos_arranque_campo  Datos de arranque del buffer de campo en RAM 0xE900: los primeros 24 bytes son el relleno base (0x8864 los repite 20 veces cada uno = 480 bytes); el resto son los bloques que consume la segunda mitad de 0x8864 (parametro HL=0x8954 desde el inicio de hoyo, HL=0x8975 desde INIT), Y ADEMAS lleva texto legible al final: "HAL 1984 PRODUCED BY F.NAKAMURA", "AVERAGE"/"EXPERT"/"PRO" y "1 PLAYER"/"2 PLAYERS" -las opciones del menu de inicio-, visto en el volcado crudo del bloque
+F 0x88b0 16
+
+# ======================================================================
+# COMENTARIOS DE RUTINA: arranque, interrupcion y reproductor de PSG
+# ======================================================================
+C 0x8010 compara los 4 bytes de (0xFD89) contra "GOLF" (0x8024)
+C 0x801a si no coincide, corta con acarreo puesto (no reconocido)
+C 0x8020 si coincide, salta a mitad de init sin repetir el chequeo de tecla
+
+C 0x8028 fila 7 del teclado por BIOS SNSMAT
+C 0x802f si esa tecla esta pulsada, sale sin inicializar nada
+C 0x8030 dos punteros a datos por hoyo: 0x9C33 (18 hoyos) y 0x99DD
+C 0x803e bandera de arranque en curso
+C 0x8041 pila justo debajo de la RAM que se va a limpiar
+C 0x8056 monta SCREEN 2, engancha la interrupcion y decomprime el HUD
+
+C 0x94cb la interrupcion (H.TIMI): marca el fotograma nuevo en (0xE429)
+C 0x94d1 y deja que el reproductor de PSG avance un paso
+
+C 0x94a6 limpia la tabla de nombres 0x1800 y las variables 0xE249-0xE427
+C 0x94a9 decomprime el marcador (HUD) por rachas a VRAM 0x3800-0x3A60
+C 0x94b6 engancha H.TIMI (0xFD9F) al manejador de interrupcion propio
+C 0x94c2 monta las seis tablas de patrones y colores (tres tercios cada una)
+C 0x94c5 escribe los rotulos del marcador sobre la tabla de nombres
+
+C 0xbe19 elige pista de PSG por indice, dobla y lee su puntero en 0xBE3B
+C 0xbe2a guarda el puntero de la pista y el inicio de pila de retorno
+C 0xbe36 marca la pista como sonando
+
+C 0xbe4e si la pista no esta sonando, no hace nada este fotograma
+C 0xbe58 cuenta atras de fotogramas; solo sigue cuando llega a cero
+C 0xbe62 los dos bits altos dicen si el byte es nota o evento de control
+C 0xbe66 saca el numero de registro PSG de los dos bits altos
+C 0xbe6c los seis bits bajos son el indice de nota (x2, tabla en 0xBEF5)
+C 0xbe79 escribe el byte bajo del periodo de tono
+C 0xbe7f y el byte alto, en el registro siguiente
+
+C 0xbe86 bit 5 distingue escritura suelta de comandos especiales
+C 0xbe8c guarda la nueva cuenta atras y la posicion en la pista
+C 0xbe9c registro 13 (envolvente) solo si el signo de (0xE432) lo permite
+
+C 0xbea3 bit 4 distingue escritura de registro de los comandos 0x2D/0x34/0x35/0x3D
+C 0xbeac escritura suelta: registro = nibble bajo, dato el byte siguiente
+C 0xbeb6 guarda la forma de envolvente para la proxima nota que la use
+
+C 0xbebc 0x3D: silencia el mezclador (registro 7) y para la pista
+C 0xbeca 0x34: "llamada" dentro de la pista, guarda el retorno en la pila de IX
+C 0xbee1 0x35: "retorno" de esa llamada
+
+# ======================================================================
+# COMENTARIOS DE RUTINA: los dos descompresores por rachas y el campo
+# ======================================================================
+C 0x983c compara HL contra BC: para cuando la VRAM escrita llega al final
+C 0x9843 nibble alto 0xA-0xF: es una racha; si no, byte literal
+C 0x9851 nibble bajo+2 es la cuenta, el byte siguiente el valor repetido
+
+C 0x97ff mismo final por HL==BC, pero el formato de racha es distinto
+C 0x9806 nibble alto CERO marca racha; los demas nibbles son literales
+C 0x9814 nibble bajo=repeticiones externas, byte siguiente=repeticiones internas
+C 0x981d los dos bytes que siguen son el par que se alterna
+C 0x9823 escribe el par B veces, y repite el bloque entero C+1 veces
+
+
+C 0x9863 elige la tabla de punteros de hoyo segun (0xE00F): normal o alternativa
+C 0x986c dobla el indice de hoyo, lee el puntero y copia su cabecera a RAM
+C 0x9894 opcode 0x21: hoyo/bandera; menor que 0x30 o mayor que 0x5F: literal
+C 0x98a1 0x30-0x5F: racha con el color sacado de una paleta en 0xE44E
+C 0x98c4 el byte 0xE9 escrito marca la posicion de la bandera en (0xE457)
+C 0x98de los bytes 0xD9/0xDD/0xE3 marcan otra posicion y el tipo de hoyo
+C 0x98e9 con el opcode 0x21, calcula las coordenadas de bandera y salida
+
+C 0x8829 arranca el campo: rutina de fondo, tabla de patrones y hoyo 0
+C 0x8849 bucle de 18 hoyos: interpreta el guion y avanza (0xE454)
+
+C 0x9b1f elige el guion del medidor de golpe segun palo y potencia
+C 0x9b53 interprete de 2 bytes (opcode,parametro): opcode 3 = clic del golpe
+C 0x9ba2 doble indirecto: offset por indice + el propio indice = puntero final
+
+# ======================================================================
+# COMENTARIOS DE RUTINA: patrones/color, espera de fotogramas, resultado
+# ======================================================================
+C 0x9505 seis llamadas: tres tercios de patrones y tres de color
+C 0x9528 los tres primeros tercios usan el formato de rachas
+C 0x951c los tres de color usan el formato de parejas
+
+C 0x9533 variante corta (112 bytes) del formato de rachas, sin llamador activo
+C 0x954a variante corta (112 bytes) del formato de parejas, sin llamador activo
+
+C 0x94e8 espera hasta que tres condiciones seguidas de 0x9791 se cumplan
+C 0x94eb usa (0xE42A) para contar cuantas veces se cumplio la condicion
+C 0x94fe cada vuelta consume un fotograma de BC, o sale con acarreo si se agoto
+
+C 0x9877 dobla el indice de hoyo, suma a la tabla y lee el puntero final
+C 0x9880 copia la cabecera de 3 bytes del hoyo a RAM (0xE451)
+C 0x9888 destino 0xE900 en modo normal, 0xEAE0 en el alternativo
+
+C 0x98f9 columna de la bandera, mas 7
+C 0x990a fila de la bandera, guardada como columna+fila empaquetados
+C 0x991b indice de (0xE002) menos uno: el tipo de hoyo (par 3/4/5)
+C 0x9924 arranca el dibujado del campo con esos datos ya preparados
+
+C 0x8069 rellena 0xE021-0xE02B con 0xD1 y arranca el primer hoyo
+C 0x85b1 resta E de A repetidamente contando en B: division por resta
+C 0x8a63 dobla el estado y compara (0xE062) contra los umbrales de 0x8A9A
+C 0x82b0 fanfarria de fin de hoyo: pista de PSG 4, espera 60 fotogramas
+C 0x830b sigue el flujo de resultado: golpes menos par, mensaje y sonido
+
+C 0xbe0d inicializa el reproductor de PSG: ninguna pista sonando
+C 0x98b7 escribe el color de la paleta B veces seguidas
+C 0x9abd variante alternativa de 0x9505: registro de borde y dos tercios mas
+C 0x82d1 elige puntero de 0xE014 o +2 segun el modo (0xE007)
+C 0x8434 BC=0xE060 en modo normal, 0xE05E en el alternativo (0xE00F)
+C 0x8529 espera a que (0xE058) llegue a cero, actualizando posicion cada vuelta
+C 0x9258 clasifica (hl) contra los umbrales 0x66 y 0x70
+C 0x9320 valor absoluto de E
+C 0x9350 desplaza B a la derecha hasta que se vacia
+
+C 0x90a1 si (0xE03E) esta puesto, compara con 0x93B2; si no, sigue en 0x90B0
+C 0x95b7 copia el campo ya dibujado (0xE900, 480 bytes) al buffer 0xE069
+C 0x9587 diez celdas por fila y un salto de 22 para caer en la siguiente: el panel del marcador ocupa las columnas 1 a 10 de las 24 filas, y el campo entra por la 11
+C 0x9088 escala la posicion: x4 menos 0x200, para el calculo de coordenadas
+C 0x9208 guarda el estado y clasifica el resultado de 0x9273 (bits/viento)
+C 0x93d8 valor absoluto de HL
+C 0x8b6a suma A a un acumulador de 16 bits en 0xE068/0xE069
+C 0x81e0 copia golpes/par a 0xE02F/0xE032 e incrementa el par del hoyo (iy+0x11)
+
+C 0x8249 guarda golpes y par en el registro (offsets 0 y +2)
+C 0x828e VRAM 0x1B00 en modo normal, +4 en el alternativo (jugador 2)
+C 0x834c compara (0xE01A) y clasifica en -1/0/1 para (0xE008)
+C 0x8374 muestra un texto de resultado y compara dos posiciones (min/max)
+C 0x841c diferencia absoluta entre dos bytes de dos tablas paralelas
+C 0x84da con (hl)==2, usa el registro R (refresco) como azar para elegir signo
+C 0x8af4 lleva la cuenta de golpes/eventos, decrementando cuando toca
+C 0x8b17 recorta la posicion contra los limites 0xF7/0xF8
+
+C 0x8b8d en el modo alternativo, fuerza el palo 14 (putter) y dibuja su icono
+C 0x8c5d inicializa el viento: fuerza, racha y direccion en 0xE062-0xE064
+C 0x8d04 si (0xE054) esta ocupado, sale; si no, espera un fotograma y sigue con (0xE03F)>=5
+C 0x8dab extiende el signo de (0xE041) a 16 bits en HL
+C 0x8ea5 cuenta atras en (hl); al llegar a cero, marca el siguiente puntero
+C 0x8ef7 puerta de estado: si (0xE054) esta ocupado sale, si no sigue la fisica
+C 0x9113 si (0xE033) es cero, suena la pista de PSG 6 y avisa con acarreo
+C 0x9385 despacho de tres vias segun el valor guardado en AF sombra
+
+C 0x97b1 espera a que dos lecturas seguidas de 0x97BE coincidan (lectura estable)
+C 0x812f IY=0xE009 en modo normal, +1 en el alternativo (variables del jugador 2)
+C 0x8389 compara con (0xE016) y guarda el menor de los dos en (0xE018)
+C 0x8a7c compara contra el umbral siguiente y guarda la diferencia en (0xE043)
+C 0x8bee cuenta atras; si se pasa de cero, para la racha de viento (0xE064)
+C 0x8c30 direccion del viento: (0xE062)>>2 y 3 bits = 8 rumbos, dibuja en VRAM 0x1A68
+C 0x8c6f combina la racha de viento con la base y la variacion (0xE062-0xE064)
+C 0x8f40 0xE021 en modo normal, 0xE025 en el alternativo (jugador 2)
+C 0x9067 si (0xE048) esta puesto, divide DE entre 2 con signo
+C 0x90b2 mira (0xE059): con el flag puesto guarda en (0xE049) y sigue en 0x90E8
+
+C 0x93ed lee (0xE700+A) y extiende el signo a D
+C 0x9425 copia y refleja la curva hacia 0xE73F/0xE740 a la vez
+
+C 0x9120 guarda A en (0xE04C) y descuenta el temporizador de (0xE04F)
+C 0x917e si D no es cero, complementa E (transforma segun el signo alto)
+C 0x9379 tras el bucle, lee la tabla de 0xE800 y ajusta el valor -0x40 si hace falta
+C 0x93a6 suma y recorta el resultado a 0x7F si se paso de positivo
+C 0x8b2e combina H+E y recorta a 0 si cae fuera de 0xF7
+C 0x8b9d comprueba que el indice de palo es menor que 14; si no, lo recorta con acarreo
+C 0x8be3 si no hay racha de viento activa, la arranca sumando dos al valor base
+C 0x8c91 fija la direccion del viento y redibuja su icono en VRAM 0x1B1C
+C 0x8cf7 acumula en la posicion (0xE040) y marca el movimiento en curso (0xE051)
+C 0x8db8 extiende el signo de A a DE
+C 0x8f32 espera fotogramas y alterna la pista de PSG segun (0xE059)
+
+C 0x8e1a carga los parametros del palo actual (0xE042) desde tabla_palos
+C 0x8e29 campo +0x00: distancia base del palo, a (0xE03D)
+C 0x8e2c campo +0x1A: convertido por 0x90A1, a (0xE03B); limpia (0xE03C)
+C 0x8e39 campo +0x27: convertido por 0x90A1, a (0xE047) y (0xE03F)
+C 0x8e47 potencia inicial fija en 0x78 (0xE041)
+C 0x8e4a los palos 13 y 14 (putter y variante) tienen su propio camino
+C 0x8e57 campo +0x0D: convertido por 0x90A1, cuenta de pasos en B
+
+C 0x9185 limpia seis banderas de estado (0xE056-0xE05B) antes de clasificar
+C 0x9198 lee el angulo/direccion con 0x92B3
+C 0x91a2 cascada de once umbrales que reparte el byte 0-255 en sectores de direccion
+
+C 0x992f indice del tipo de hoyo (par) escalado para entrar en tabla_por_hoyo_99dd
+C 0x993f suma el offset de columna guardado a la fila base del hoyo, en (0xE060)
+C 0x994a y el de fila, en (0xE061)
+C 0x9954 dobla el indice de hoyo y lee un puntero en 0x9A5B (tabla sin clasificar)
+C 0x9962 indexa dentro de ese bloque con el offset de salida guardado
+C 0x996d noveno campo del registro: base para las coordenadas de dibujo
+C 0x997c guarda la posicion base de dibujo en (0xE45F)
+C 0x9985 columna de pantalla del hoyo, en (0xE05E)
+C 0x998e fila de pantalla del hoyo, en (0xE05F)
+C 0x9991 primer byte aleatorio de 0x8806 para variar el terreno
+C 0x99a0 segundo byte aleatorio, con los 5 bits altos, para (0xE036)
+
+C 0x89fa toma el color de la tabla de 4 de 0x8A11 y lo escribe en el registro de borde
+C 0x85df dibuja el numero de hoyo y el par en la VRAM (0x1927/0x1966) y copia su cabecera
+C 0x86af dibuja mas cifras del marcador en VRAM (0x1983 y 0x19A3)
+C 0x883b suena la pista de PSG 2 y espera 480 fotogramas antes del primer hoyo
+C 0x83ce compara las puntuaciones de (0xE009) para decidir el modo alternativo (0xE00F)
+C 0x93fa bucle que copia y refleja los pares de la curva a la vez
+C 0x9047 aplica los dos incrementos de posicion (con signo) a (0xE02E) y (0xE031)
+C 0x8b53 calcula la diferencia de golpes/distancia y la deja lista para el acumulador
+
+C 0x81fa arranca el hoyo: inicializa el PSG, muestra un texto y copia golpes/par
+C 0x9295 lee el nibble de color de la casilla de VRAM bajo la bola (terreno real)
+C 0x9327 intercambia HL y DE usando la RAM 0xE5xx como paso intermedio
+C 0x9358 gira la posicion y se queda con el cuadrante (2 bits) para clasificarla
+C 0x8506 coloca la bola en el tee: copia las coordenadas del hoyo a la posicion actual
+
+C 0x8203 muestra el mensaje asociado a este arranque de hoyo
+C 0x83e4 reparte el resultado en 0xE00B/0xE00C segun quien va primero
+C 0x9402 escribe la pareja reflejada en las dos mitades de la tabla
+C 0x82c1 decomprime dos tercios mas de patrones para la pantalla de resultado
+C 0x8b5a compara la posicion contra el campo con 0x97C6
+C 0x904b extiende el signo del primer incremento antes de sumarlo
+C 0x8327 y ademas suena la pista de PSG 7
+C 0x8a74 termina la clasificacion y guarda el resultado en (0xE044)
+C 0xbed3 guarda el retorno en la pila propia de IX antes de saltar
+C 0x807f sigue el arranque: dibuja el marcador y monta el buffer del campo
+C 0x8512 calcula la columna de pantalla del hoyo con 0x8453
+
+C 0x8536 dibuja el marcador TOP del jugador 1 y, si hay dos jugadores, el del 2
+C 0x854c dibuja las puntuaciones con signo de los dos jugadores (y el record si toca)
+C 0x8569 dibuja un numero con signo: + o - segun sea positivo o negativo
+C 0x8570 valor absoluto de HL para imprimir solo los digitos
+C 0x80d1 arranca una partida nueva: pista de PSG 2, contadores y hoyo a cero
+C 0x80f1 en dos jugadores, dibuja tambien las etiquetas del segundo marcador
+C 0x8093 bucle del menu: lee entrada estable y sube/baja el numero de jugadores (0xE005)
+C 0x80a2 tres casos segun el resultado: incrementar, decrementar o resetear
+C 0x880d mezcla los bits de HL en una vuelta del generador pseudoaleatorio
+C 0x881e guarda el resultado en (0xE01F)
+C 0x8870 sigue montando el buffer del campo: copia bloques con nombre a 0xE900 en adelante
+C 0x8885 nueve bloques de 9 bytes cada uno para los distintos elementos del campo
+
+C 0x8f97 en modo normal, clasifica el angulo con 0x9185 y ajusta (0xE029) segun el sector
+C 0x9339 division por resta repetida: cuenta cuantas veces cabe DE en HL
+C 0x90e8 guarda la posicion actual en (0xE04A)/(0xE04B) para el siguiente paso
+C 0x90fb si el estado cambia, desplaza la posicion guardada a (0xE04D)/(0xE04E)
+C 0x8eb1 saca el tipo de terreno de (0xE046) y lo escala x3 y x32 para dos tablas
+C 0x8f13 avanza la posicion y el estado de la bola; sale si hay una bandera activa
+C 0x90c1 si toca repetir el golpe, restaura la posicion guardada y silencia el sonido
+C 0x95e0 vuelca un bloque a puerto de E/S con OUTI, byte a byte
+C 0x95ec y sigue con el siguiente bloque de 32 bytes hasta acabar
+C 0x99c9 cuenta cuantas franjas de DE caben en HL: indice dentro de la fila del hoyo
+C 0x99d5 con el indice, calcula la columna de pantalla (x8 mas 0x58)
+
+C 0x9b27 rellena de color el fondo del medidor y elige el punto de entrada del guion
+C 0x9b31 palo 13+, 11-12 o segun la potencia (0xE03E): cuatro arranques posibles
+C 0x9a92 dibuja el marcador de hoyo/par en VRAM 0x1B1C y decomprime patron+color del icono
+C 0x99b1 tercer byte aleatorio para la duracion de la racha de viento (0xE035)
+C 0x8f91 marca el segundo golpe en curso y arranca su seguimiento
+C 0x88a6 copia bloques de texto con salto de 6 bytes entre cada uno
+
+C 0x8e5e bucle de animacion del golpe: avanza la posicion B veces, un paso por fotograma
+C 0x835c avanza al siguiente hoyo; con los 18 completos, cierra la ronda y vuelve al menu
+C 0x83ae limpia el modo dos jugadores y decide quien sigue segun las puntuaciones
+C 0x8331 reinicia el PSG y prepara el marcador de resultado del segundo jugador si toca
+C 0x9345 con el resto de la resta, decide si el cociente es exacto
+C 0x8ebf y con el mismo valor sin rotar, calcula el segundo desplazamiento (x32)
+C 0x8f23 si no hay bandera de estado, comprueba el resultado con 0x90B2
+C 0x90da con la posicion restaurada, arranca en modo alternativo segun el palo
+C 0x932e resta las dos mitades para completar el intercambio
+C 0x9363 compara el resultado contra el limite y decide si invertir HL/DE
+C 0x884f muestra el marcador y comprueba si toca seguir con el siguiente hoyo
+C 0x88a7 salta seis bytes tras cada bloque de texto copiado
+
+C 0x8699 dibuja el icono del palo en VRAM 0x1B14 segun el terreno de (0xE046)
+C 0x86d6 dibuja la duracion del viento y su icono de direccion en VRAM 0x1B18
+C 0x8f50 actualiza la posicion y marca el estado con 0xD1 si toca
+C 0x9411 escribe A repetidas veces (cuenta en B) al expandir cada nivel de la curva
+C 0x8222 secuencia de fin de hoyo: decomprime patrones, muestra el texto y el par
+C 0x83ee compara los resultados de 0x8413 con A=1 y A=0 para decidir el turno
+C 0x83ff coloca al segundo jugador en su propio tee, leido de (hl)/(hl+2)
+C 0x9b5f si el opcode es 3, suena el clic de la pista de PSG 5
+C 0x85b7 compara el cociente contra 0x30 para decidir si ajustar D
+C 0x8e62 sigue avanzando la segunda coordenada de posicion cada paso
+C 0x8369 tras cerrar la ronda, redibuja el campo y espera un momento antes del menu
+C 0x83b7 con el segundo jugador tambien a cero, no hay mas turnos que jugar
+
+C 0x8b3c calcula la columna de pantalla de la posicion y espera la lectura estable
+C 0x8bbc VRAM 0x1B03 en modo normal, +4 en el alternativo; ajusta cuantos digitos
+C 0x8d14 extiende el signo de las dos deltas de posicion a (0xE038) y (0xE03A)
+C 0x8e05 combina un byte aleatorio con (0xE03E) para variar el efecto del golpe
+C 0x9072 acumula el desplazamiento en (0xE033) y lo recorta si se pasa de positivo
+C 0x9597 en el guion de texto, los codigos menores que 0x20 son ordenes de control
+C 0x9bbf tras dibujar el fragmento, avanza a la siguiente fila del icono (+0x1C)
+C 0x8334 con un jugador, dibuja directamente el marcador simple
+C 0x869c saca el terreno de (0xE046) y lo duplica para indexar la tabla de iconos
+C 0x86e4 saca la direccion del viento de (0xE036) y la rota para el dibujo
+C 0x8cab niega la fuerza del viento y la desplaza para dibujar su flecha
+C 0x8f56 resta el estado de animacion (0xE034) a la posicion para el siguiente marco
+C 0x941c prepara los punteros de destino para reflejar la curva en 0xE73F/0xE740
+
+
+C 0x8453 calcula la diferencia de columna entre la posicion y (0xE011)
+C 0x8461 y la diferencia de fila contra (0xE010)
+C 0x846d compara los signos de las dos diferencias para orientar el resultado
+C 0x89a8 elige uno de tres punteros por (0xE005) -numero de jugadores- en tabla_modos_89d4
+C 0x89b7 dibuja el bloque de 9 bytes correspondiente en VRAM 0x1A50
+C 0x89c0 copia otros 9 bytes a RAM (0xE3B6) para usarlos despues
+C 0x9273 lee el bit de color de la casilla bajo la bola: mascara de tabla_bits y color table via (0xF3CB)
+C 0x928c BIOS: (0xF3CB) es la base de la tabla de color activa
+C 0x8d82 acumula las dos deltas de posicion con precision de 1/16 en (0xE037)/(0xE039)
+C 0x8d93 la segunda delta (fila) se acumula igual, x16
+C 0x92b3 calcula fila y columna dentro de la casilla (mod 8) para tabla_bits
+C 0x92c8 y construye la direccion de VRAM de esa casilla en la tabla de color (base 0xE9xx)
+
+C 0x8482 proyecta la posicion del juego a pantalla: indexa tabla_3x8 por tipo de hoyo
+C 0x8496 saca el factor de escala de columna (offset +0) y el de fila (offset +4)
+C 0x84a1 distancia en columnas desde el hoyo, escalada por 0x93B7 con ese factor
+C 0x84af suma el offset de pantalla del hoyo (0xE05E) y guarda la columna final
+C 0x84b6 repite el calculo para la fila con (0xE061) y (0xE05F)
+C 0x84cb con dos jugadores, elige la variable segun a quien le toca (0xE007)
+
+C 0x912c si el contador (0xE034) llega a 12 o el estado no es exactamente 2 (agua), no hace nada
+C 0x9139 clasifica el angulo con la fila desplazada un paso hacia atras
+C 0x914f si el estado sigue siendo 2 tras clasificar, seguro que es un chapuzon
+C 0x915e marca una velocidad negativa (rebote) y reinicia la posicion guardada
+C 0x9170 arma un temporizador corto y suena la pista de PSG 1 (chapuzon)
+
+C 0x8d2e bucle de vuelo de la bola: extiende y acumula las dos deltas cada paso
+C 0x8d4a cada dos pasos (0xE052 bit 0), aplica el efecto del viento sobre la trayectoria
+C 0x8d5b desplaza la posicion segun la fuerza del viento (0xE041) con 0x8D82
+C 0x8d64 y otra vez con la variacion de racha (0xE035/0xE036)
+C 0x8d73 recalcula la distancia total y el nuevo angulo de la bola tras el paso
+C 0x8a15 arranca un golpe: dibuja el palo, limpia flags de estado y guarda la posicion base
+C 0x8a2e monta la barra de POWER/CURVE/CLUB y espera a que el jugador suelte el golpe
+C 0x8a41 con el resultado, calcula el angulo de salida a partir del viento
+C 0x8a51 con un palo normal, inicializa el viento antes del golpe; luego decide el jugador
+C 0x814b arranca la secuencia de golpe: cuenta el tiro y guarda la posicion previa como tee
+C 0x816f coloca al segundo jugador si toca y guarda el palo elegido en (iy+9)
+C 0x8188 compara la posicion final con la del hoyo: si coincide, es HOLE IN ONE
+
+C 0x82dc lee un puntero de una tabla y lo desplaza BC posiciones (candidato a lista de sonido/mensaje)
+C 0x82e8 dibuja el marcador y prepara el mensaje de resultado del hoyo
+C 0x82f2 golpes menos par, invertido y con margen de 3: indice de mensaje 0-6
+C 0x8dbf reinicia el estado del golpe: velocidad a cero, posicion base centrada
+C 0x8dd8 clasifica el angulo inicial y copia flags de estado a las variables de golpe
+C 0x8dee segun el modo (dos jugadores o alternativo), fija la duracion de la animacion
+C 0x921d clasifica el terreno bajo la bola con 0x92B3+0x9273+0x9295
+C 0x9227 los colores 0x0C, 0x01 y 0x06 son casos especiales que cortan la busqueda
+C 0x9234 si no es un caso especial, rastrea columnas vecinas para afinar el borde del terreno
+
+C 0x8ff3 limpia 12 bytes de VRAM 0x1B00 antes del marcador
+C 0x9004 en modo alternativo, mira el color de la casilla +0x1E0 (candidato a fuera de limites)
+C 0x900e si es el color 0x79, llama al manejador de fuera de campo 0x902F
+C 0x9011 calcula la distancia en pantalla hasta la bandera
+C 0x9021 si las dos coordenadas quedan a menos de 2 pixeles, marca la bola muy cerca (0xE055)
+C 0x8ab4 espera dos fotogramas antes de mostrar el selector de palo
+C 0x8ac0 dibuja el selector y calcula su posicion con las dos deltas con signo
+C 0x8ae3 lee la entrada estable: 3 avanza el indice de palo (0xE040)
+C 0x8f62 si la fila se pasa de 0xC0, llama al manejador de fuera de campo 0x902F
+C 0x8f6a construye las coordenadas X/Y de la sprite de la bola para el atributo
+C 0x8f77 y el patron/color segun si el golpe lleva mas de 8 pasos
+
+C 0x8198 espera, decomprime patrones y clasifica el angulo antes de mirar el resultado
+C 0x81c6 elige uno de dos textos de resultado segun (0xE05A)
+C 0x8cc7 si la bola no quedo muy cerca del hoyo (0xE055), sigue con el flujo normal
+C 0x8cd4 calcula el limite de pasos segun el numero de jugadores y el palo
+C 0x8ce9 si toca, tira un valor aleatorio para el ultimo empujon hacia el hoyo
+C 0x8fb7 con menos de 12 pasos, clasifica el angulo con la fila desplazada
+C 0x8fd0 y otra vez para distinguir agua (0xE05B==1) de otro terreno especial (==2)
+C 0x80fd arranca la partida: limpia variables, dibuja el texto, el marcador y el hoyo 0
+C 0x8118 en el primer hoyo, monta tambien las tablas de patrones y color
+C 0x811f copia las coordenadas de bandera calculadas a la posicion inicial de la bola
+C 0x825e si la bola no esta muy cerca del hoyo, espera y decomprime antes de continuar
+C 0x8272 coloca la bola en el tee y cambia el turno al otro jugador
+
+C 0x8703 en modo normal, dibuja la marca del hoyo en el minimapa VRAM 0x1B0C
+C 0x8721 con las coordenadas desplazadas -8/+16 para el segundo trazo
+C 0x8611 guarda el puntero del registro para usarlo despues de las dos copias
+C 0x98ae saca el color de la paleta usando el nibble alto como indice
+C 0x8d92 tras acumular la primera delta, sigue con la segunda del mismo golpe
+
+C 0x92dd toma el resto de la fila (mod 8) y calcula el byte final combinando los dos
+C 0x81d8 sigue mirando (0xE059) y (0xE05A) para decidir el mensaje si no era ese caso
+C 0x8fdb con terreno especial 2 (no agua), prepara la posicion para redibujar la bola
+C 0x8266 espera 60 fotogramas antes de decomprimir los patrones de la pantalla de turno
+C 0x8e77 avanza la posicion y comprueba si la altura se hizo negativa (la bola toca el suelo)
+C 0x8e82 resta la distancia recorrida a la velocidad vertical restante (0xE03B)
+C 0x8e91 lleva la cuenta de botes en (0xE045) y para cuando se agota
+C 0x8ec7 acumula el sub-pixel de la coordenada X con signo, B veces
+C 0x8ee2 y hace lo mismo con la coordenada Y en la misma vuelta
+C 0x8ef3 sigue acumulando mientras B no llegue a cero
+C 0x8c05 espera la entrada estable para lanzar o soltar el golpe
+C 0x8c16 con dos jugadores, el flujo continua en 0x8BE3
+C 0x8c1d fila 7 del teclado, bit 4: tecla de disparo por teclado
+C 0x8c26 si no hay tecla, prueba el gatillo del joystick (BIOS GTTRIG)
+
+
+C 0x81d2 muestra el mensaje elegido y vuelve al bucle principal
+
+C 0x81aa si el golpe sigue ocupado, retrasa el mensaje de resultado
+C 0x81b4 comprueba (0xE059) antes de mirar los otros dos flags de estado
+
+# ==== NOMBRES DE RUTINA (src/holeinone.nombres) ====
+# Nombres de las rutinas de Hole in One.
+#
+# Una linea por rutina: L <direccion> <nombre>  <que hace>. Este fichero se
+# pega al final del .notes; su unico motivo de existir aparte es que el paso
+# de bautizado se lea de un tiron.
+#
+# El criterio: el nombre dice lo que la rutina HACE, no lo que uno supone que
+# significa. Donde el proposito no esta cerrado, el nombre describe el
+# mecanismo -que registro entra, que variable sale- y la explicacion lo dice.
+
+# ======================================================================
+# LAS DOS ENTRADAS QUE CAEN A MITAD DE UNA INSTRUCCION
+# ======================================================================
+# No hay donde colgarles una etiqueta, asi que el listado las declara con
+# `equ`. La de 0x9506 es un hallazgo en si: ver la seccion del rotulo.
+L 0x9506 carga_las_tablas_del_rotulo  Entra en el segundo byte del `or 0AFh` de 0x9505, donde el operando 0xAF suelto es un `xor a`: A queda a cero, Z se levanta y las seis llamadas cargan las tablas cortas del rotulo en vez de las del campo
+L 0x933B suma_b_a_a  Cae en el operando del `cp 080h` de 0x933A, que suelto es un `add a,b`. No lo alcanza ningun salto del listado
+L 0x8018 statement_compara_golf  El bucle de cuatro bytes que compara la sentencia entrante contra el texto "GOLF" de 0x8024
+L 0x8022 statement_no_es_golf  Sale con acarreo puesto: la BIOS entiende que el cartucho no reconoce la sentencia
+L 0x8041 init_monta_la_maquina  Coloca la pila bajo 0xF300, pone a cero 0xE005-0xE01E, monta SCREEN 2 y engancha la interrupcion
+L 0x8069 arranca_la_exhibicion  Rellena 0xE021-0xE02B con 0xD1, deja correr la exhibicion de los dieciocho hoyos y luego pinta el menu
+L 0x808B espera_a_que_suelten  No sigue hasta que el mando deja de estar pulsado
+L 0x8093 menu_espera  El bucle del menu: lee el mando estable y sube o baja el numero de jugadores en (0xE005)
+L 0x80B4 menu_marca_dos_jugadores  Deja (0xE006) a uno, que es la bandera de "hay segundo jugador"
+L 0x80B8 menu_marca_un_jugador  Deja (0xE006) a cero
+L 0x80B9 menu_guarda_los_jugadores  Escribe en (0xE006) lo que traiga A y repinta
+L 0x80BE menu_sube_la_opcion  Incrementa (0xE005) sin pasar de dos
+L 0x80C4 menu_repinta  Vuelve a dibujar el menu con la opcion elegida
+L 0x80C7 menu_espera_a_soltar  Espera a que suelten antes de volver al bucle del menu
+L 0x80D1 empieza_partida_nueva  Suena la pista 2, pone a cero los contadores de golpes y marcas, y arranca por el hoyo cero
+L 0x80FD arranca_el_hoyo  Limpia las variables del hoyo, escribe los textos, el marcador y dibuja el campo
+L 0x812F prepara_el_turno  Deja IY en las variables del jugador que toca: 0xE009, o una mas en el modo alternativo
+L 0x8141 mira_si_toca_el_alternativo  Pone A a uno si el jugador va por el tercer golpe, que es lo que enciende el modo alternativo
+L 0x814B arranca_el_golpe  Cuenta el tiro, guarda la posicion previa como tee y entra en la secuencia de golpe
+
+# ======================================================================
+# FIN DE HOYO, PUNTUACION Y TURNOS
+# ======================================================================
+L 0x830B resultado_del_hoyo  Golpes menos par: elige el mensaje y la pista de sonido que le toca al resultado
+L 0x832C cierra_el_hoyo  Espera, reinicia el PSG y prepara el marcador del segundo jugador si lo hay
+L 0x8344 mira_si_quedan_turnos  Con el jugador en su tercer golpe vuelve al bucle de juego en vez de cerrar
+L 0x834C clasifica_las_puntuaciones  Compara los dos bytes de 0xE01A y deja -1, 0 o 1 en (0xE008)
+L 0x8359 guarda_la_clasificacion  Escribe en (0xE008) el resultado de la comparacion
+L 0x835C pasa_al_hoyo_siguiente  Sube (0xE454); con los dieciocho completos, cierra la ronda
+L 0x8374 cierra_la_ronda  Escribe el texto de cierre y se queda con la mejor de las dos marcas
+L 0x8389 guarda_la_mejor_marca  Con dos jugadores compara tambien (0xE016) y guarda la menor
+L 0x8398 vuelve_al_menu  Deja la mejor marca en (0xE018) y salta al menu
+L 0x83A1 repinta_el_campo  Redibuja: el guion de hoyo si el modo alternativo esta puesto, y si no la rejilla ya montada
+L 0x83AE elige_quien_juega  Apaga el modo de dos jugadores y decide de quien es el turno segun las puntuaciones
+L 0x83C2 mira_el_marcador_del_otro  Si el segundo jugador tiene marca, sigue comparando
+L 0x83C8 pasa_el_turno  Deja (0xE007) a uno: le toca al otro
+L 0x83CE compara_las_puntuaciones  Con las dos puntuaciones de 0xE009 decide el turno y si se enciende el modo alternativo (0xE00F)
+L 0x83EE decide_por_distancia  Mide la distancia de los dos jugadores a la bandera y deja jugar al que este mas lejos
+L 0x83FF pon_al_segundo_en_su_tee  Copia las dos coordenadas de (hl) a las variables de posicion del segundo jugador
+L 0x8413 distancia_a_la_bandera  Distancia entre la posicion del jugador A y la de la bandera, por los dos ejes
+L 0x841C distancia_eje_y  La diferencia absoluta del segundo eje, que es el otro sumando
+L 0x8426 distancia_junta_los_ejes  Deja los dos catetos en L y E y pasa por 0x93A6 para juntarlos
+L 0x842A lee_el_jugador  Trae en A la bandera de turno (0xE007)
+L 0x842D elige_la_tabla_del_jugador  HL a 0xE00B, o una mas si toca el segundo jugador
+L 0x8434 elige_la_posicion_del_hoyo  BC a 0xE060 en modo normal y a 0xE05E en el alternativo
+L 0x8440 lee_la_posicion_del_hoyo  HL con la posicion del hoyo del modo que toque
+L 0x844C guarda_el_terreno  Lee lo que hay bajo la bola y lo deja en (0xE040)
+
+# ======================================================================
+# GEOMETRIA, MARCADOR Y CIFRAS
+# ======================================================================
+L 0x8453 columna_en_pantalla  Diferencia de columna entre la posicion que entra en HL y la de (0xE011), con signo
+L 0x8477 columna_parte_por_dos  Baja un bit las dos parejas a la vez, DE y HL, conservando el signo
+L 0x847F columna_termina  Pasa el resultado a 0x9358, que es donde se cierra la cuenta
+L 0x8482 proyecta_a_pantalla  Lleva la posicion de juego a coordenadas de pantalla indexando tabla_3x8 por el tipo de hoyo
+L 0x84DA sortea_el_signo  Con el campo a 2, saca el signo del registro R de refresco de la memoria: el azar del cartucho
+L 0x84E8 desplaza_la_columna  Suma lo sorteado a (0xE02F)
+L 0x8506 pon_la_bola_en_el_tee  Copia las coordenadas del hoyo a la posicion actual y calcula su columna de pantalla
+L 0x8529 espera_a_que_pare  Da vueltas actualizando la posicion hasta que (0xE058) llega a cero
+L 0x8536 pinta_el_top  Escribe el TOP del jugador 1 y, si hay dos, tambien el del 2
+L 0x8569 pinta_numero_con_signo  Escribe un mas o un menos y detras el valor absoluto
+L 0x8584 recorta_a_dos_cifras  Por encima de 99 escribe 99, que es lo que cabe
+L 0x858A pinta_el_valor  Manda el valor absoluto ya recortado al escritor de cifras
+L 0x858F busca_hueco_a_la_izquierda  Retrocede por la VRAM hasta salir de los digitos, para colocar el signo pegado
+L 0x859B escribe_el_signo  Deja el caracter en el hueco encontrado
+L 0x859F pinta_dos_cifras  Escribe un numero de 0 a 99, recortando lo que se pase
+L 0x85A5 pinta_decenas_y_unidades  Dos pasadas: primero de diez en diez y luego de uno en uno
+L 0x85AF pinta_una_cifra  Entra con el codigo del caracter '0' menos uno ya en B
+L 0x85B1 divide_restando  Resta E de A contando en B: la division del cartucho, por restas
+L 0x85C2 escribe_la_cifra  Manda el digito a la VRAM y recupera el resto
+L 0x85C7 marca_de_quien_es_el_turno  Elige entre las dos casillas 0x18C2 y 0x18E2 segun (0xE007)
+L 0x85D0 marca_elige_la_casilla  Intercambia las dos si toca el segundo jugador
+L 0x85D4 marca_pinta_la_flecha  Pone la flecha en la casilla del que juega y borra la otra
+L 0x85DF pinta_hoyo_y_par  Escribe el numero de hoyo y su par, y copia la cabecera del hoyo a la RAM
+L 0x8604 pinta_el_medidor  Dibuja el estado del medidor de golpe que dice (0xE042)
+L 0x8631 pinta_la_barra  Escribe la barra del medidor y su tope
+L 0x8651 pinta_el_resto_del_medidor  Con el paso por debajo de 13 vuelve por el camino corto
+L 0x8699 pinta_el_palo  Dibuja el icono del palo segun el terreno que haya bajo la bola (0xE046)
+L 0x86AF pinta_las_distancias  Escribe las cifras de distancia en 0x1983 y 0x19A3
+L 0x86CE pinta_separador  Escribe el guion bajo que separa las dos cifras
+L 0x86D6 pinta_el_viento  Escribe la fuerza del viento y su flecha de direccion en 0x1B18
+L 0x86ED pinta_cabecera_de_cifra  Escribe el rotulillo que va delante de cada distancia
+L 0x8700 pinta_la_marca_del_hoyo  En modo normal, marca donde cae el hoyo en el minimapa de 0x1B0C
+
+# ======================================================================
+# LA SECUENCIA DE UN GOLPE
+# ======================================================================
+L 0x8198 mira_como_ha_quedado  Espera, recarga los patrones y clasifica el angulo para decidir que ha pasado con el golpe
+L 0x81D2 muestra_el_mensaje  Escribe el mensaje elegido y vuelve al bucle del turno
+L 0x81D8 muestra_el_otro_mensaje  El mismo camino con el mensaje de 0x87C5
+L 0x81E0 apunta_la_caida  Copia la posicion de caida a 0xE02F/0xE032 y suma un golpe al jugador
+L 0x81FA reanuda_el_hoyo  Reinicia el PSG, escribe el texto de 0x87DB y vuelve a colocar la bola
+L 0x8222 secuencia_de_fin_de_hoyo  Marca el estado 2, proyecta la posicion, recarga patrones y escribe el par
+L 0x8240 avanza_el_estado_del_turno  Sube el estado del jugador (iy+0) si estaba a cero
+L 0x8249 guarda_golpes_y_par  Deja la posicion en el registro del jugador, en los campos +0 y +2
+L 0x8259 pasa_a_la_fanfarria  Corta por lo sano hacia la musica de fin de hoyo
+L 0x825E prepara_la_pantalla_de_turno  Con la bola lejos del hoyo, espera y recarga patrones antes de seguir
+L 0x828E elige_el_sprite_del_jugador  Atributos en 0x1B00 en modo normal, cuatro mas alla en el alternativo
+L 0x829B coloca_el_sprite_del_hoyo  Escribe las coordenadas del sprite de la bandera
+L 0x82B0 fanfarria_de_fin_de_hoyo  Pista de PSG 4, sesenta fotogramas de espera y estado 3
+L 0x82D1 elige_el_contador_del_jugador  Puntero a 0xE014, o dos mas alla si toca el segundo
+L 0x82DC recorre_la_tabla_de_mensajes  Lee un puntero de la tabla y lo desplaza BC posiciones para sacar el texto
+
+# ======================================================================
+# TEXTOS, AZAR Y ARRANQUE DE LA EXHIBICION
+# ======================================================================
+L 0x8739 borra_la_marca_del_hoyo  Devuelve el minimapa de 0x1B0C a su dibujo de reposo
+L 0x8747 muestra_texto_y_espera  Escribe las dos lineas de texto y se para 120 fotogramas
+L 0x874F escribe_dos_lineas  Manda siete celdas a 0x1A42 y otras siete a 0x1A62
+L 0x8758 escribe_una_linea  Siete celdas por el guion de texto de 0x9596
+L 0x87FE borra_siete_celdas  Rellena de espacios los siete huecos que ocupa un rotulo
+L 0x8806 tira_del_azar  Da una vuelta al generador pseudoaleatorio, once veces, sobre la semilla de 0xE01F
+L 0x880D revuelve_la_semilla  La vuelta del generador: desplaza HL y mezcla los bits con el acarreo
+L 0x8824 reduce_al_rango  Resta B mientras quepa: el modulo del cartucho, tambien por restas
+L 0x8829 exhibicion_arranca  Carga las tablas del rotulo, pinta los creditos y espera 480 fotogramas antes del primer hoyo
+L 0x8849 exhibicion_pasa_los_hoyos  El bucle de los dieciocho: interpreta el guion, lo ensena 240 fotogramas y avanza (0xE454)
+L 0x8864 monta_la_rejilla  Rellena las 24 filas del buffer de campo con un byte cada una
+L 0x886D monta_la_rejilla_fila  Veinte celdas iguales por fila
+L 0x8870 monta_la_rejilla_celda  El bucle de relleno, y detras las dos mitades del rotulo y los tres renglones de texto
+L 0x8896 copia_un_renglon  Copia doce celdas de texto a la rejilla
+L 0x889C copia_cinco_filas  Prepara las cinco filas de media mitad del rotulo
+L 0x889E copia_catorce_celdas  Cada fila del rotulo son catorce celdas
+L 0x88A0 copia_la_fila_del_rotulo  Copia la fila y salta seis celdas para caer en la siguiente
+L 0x89A8 pinta_el_modo_elegido  Elige uno de los tres punteros de tabla_modos_89d4 con (0xE005) y escribe su rotulo
+L 0x89DA fundido_de_borde  Veinte pasos de parpadeo del borde de la pantalla
+L 0x89DE fundido_sube  Los veinte pasos hacia arriba, callando el PSG en cada uno
+L 0x89EA fundido_baja  Los mismos veinte hacia abajo
+L 0x89FA borde_del_paso  Saca el color de la tabla de cuatro de 0x8A11 y lo escribe en el registro 7 del VDP
+L 0x8A15 golpe_arranca  Dibuja el palo, limpia los indicadores de estado y guarda la posicion de partida
+
+# ======================================================================
+# EL MEDIDOR, EL PALO Y EL VIENTO
+# ======================================================================
+L 0x8A63 clasifica_la_fuerza  Dobla el estado y busca (0xE062) entre los umbrales de 0x8A9A
+L 0x8A7C compara_con_el_siguiente  Prueba el umbral de al lado y guarda la diferencia en (0xE043)
+L 0x8A89 fuerza_fuera_de_rango  Sale por el camino de 0x9AE6 cuando no encaja en ningun tramo
+L 0x8A8F recorta_la_fuerza  Nada por encima de nueve
+L 0x8A95 invierte_la_fuerza  Once menos el valor: la escala del medidor va al reves
+L 0x8AB4 elige_el_palo  El bucle del selector de palo, dos fotogramas por paso
+L 0x8AEF palo_corrige_el_siete  Con el palo siete, retrocede uno
+L 0x8AF4 palo_lee_el_mando  Sube o baja el indice de palo segun lo que llegue del mando
+L 0x8B04 palo_sube  Con el codigo 5 incrementa el indice y repinta
+L 0x8B0D palo_espera_a_soltar  No avanza hasta que sueltan
+L 0x8B14 palo_confirma  Deja el palo elegido y sale del selector
+L 0x8B17 apunta_la_direccion  Recorta la posicion contra los limites 0xF7 y 0xF8 y lee el mando
+L 0x8B28 direccion_tope_bajo  Nada por debajo de 0x58
+L 0x8B2E direccion_suma_el_paso  Junta H y E y recorta a cero si se sale por arriba
+L 0x8B36 direccion_tope_alto  Nada por encima de 0xBF
+L 0x8B3C direccion_guarda  Guarda el rumbo, calcula su columna de pantalla y espera lectura estable
+L 0x8B53 acumula_la_potencia  Mide la diferencia y la va sumando mientras se mantenga pulsado
+L 0x8B6A suma_al_acumulador  Suma A al acumulador de 16 bits de 0xE068
+L 0x8B77 potencia_sigue_pulsado  Repite mientras el disparo siga abajo
+L 0x8B7D palo_da_la_vuelta  El indice de palo es circular: por debajo de cero pasa a 13
+L 0x8B84 palo_da_la_vuelta_arriba  Y por encima de 13 vuelve a cero
+L 0x8B89 palo_repinta  Guarda el indice y redibuja el medidor
+L 0x8B8D fuerza_el_putter  En el modo alternativo el palo es siempre el 14, el putter, y se dibuja su icono
+L 0x8B9D palo_recorta_el_indice  Por encima de 14 baja uno y sale con acarreo
+L 0x8BA4 pinta_el_indice_del_palo  Escribe el numero del palo en 0x1B08
+L 0x8BBC pinta_el_cursor_de_turno  Marca 0x1B03, o cuatro mas alla si juega el segundo
+L 0x8BCD cursor_alterna  Lee lo que hay y lo cambia por el otro dibujo: el parpadeo
+L 0x8BD7 cursor_escribe  Deja el dibujo elegido en la VRAM
+L 0x8BDA limpia_la_racha  Pone la fuerza a cero y la racha a 0xFF
+L 0x8BE3 arranca_la_racha  Sin racha en curso, la enciende subiendo dos el valor base
+L 0x8BEE cuenta_atras_de_la_racha  Baja el contador y apaga la racha al pasar de cero
+L 0x8BFA recorta_la_racha  Por encima de 0x1D la deja en 0x1C y la apaga
+L 0x8C05 espera_para_golpear  Lectura estable del mando para lanzar o soltar el golpe
+L 0x8C30 pinta_el_rumbo_del_viento  Los tres bits de (0xE062)>>2 dan ocho rumbos, dibujados en 0x1A68
+L 0x8C3D borra_la_flecha  Deja de espacios el hueco de la flecha antes de volver a pintarla
+L 0x8C45 pinta_la_fuerza_del_viento  Los dos bits bajos dan la longitud de la flecha
+L 0x8C52 rellena_hasta_el_tope  Completa la fila hasta la columna 0x62
+L 0x8C5D arranca_el_viento  Inicializa fuerza, racha y rumbo en 0xE062-0xE064
+
+# ======================================================================
+# EL VUELO DE LA BOLA
+# ======================================================================
+L 0x8C6F mezcla_el_viento  Junta la racha, la base y la variacion de 0xE062-0xE064 en un solo valor
+L 0x8C7D viento_resta_la_variacion  Y lo deja a cero si se pasa por abajo
+L 0x8C86 viento_tope  Por encima de 0x38 apaga la racha
+L 0x8C91 viento_guarda_y_pinta  Fija el valor y repinta su icono en 0x1B1C
+L 0x8CA0 pinta_el_icono_del_viento  Escribe el dibujo del rumbo con su color
+L 0x8CBC centra_las_deltas  Deja las dos deltas de posicion en su punto medio, 0x80
+L 0x8CC7 rueda_la_bola  Con la bola lejos del hoyo, sigue el recorrido rodando paso a paso
+L 0x8CF7 acumula_el_avance  Suma el paso a la posicion y marca el movimiento en curso (0xE051)
+L 0x8D04 mira_si_sigue_rodando  Sale si (0xE054) esta ocupado; si no, espera un fotograma y sigue
+L 0x8D14 extiende_las_deltas  Lleva el signo de las dos deltas a 0xE038 y 0xE03A
+L 0x8D2C dos_pasos_por_fotograma  La bola avanza dos veces por cuadro
+L 0x8D2E bucle_de_vuelo  El paso de la bola en el aire: extiende y acumula las dos deltas
+L 0x8D82 acumula_con_dieciseisavos  Suma las deltas con precision de un dieciseisavo en 0xE037 y 0xE039
+L 0x8DA3 lee_delta_con_signo  Trae la delta ya con su signo extendido
+L 0x8DA8 lee_delta  La misma entrada, sin extender
+L 0x8DAB extiende_a_dieciseis  Lleva el signo de (0xE041) a los dos bytes de HL
+L 0x8DB8 extiende_a_de  El mismo truco sobre DE
+L 0x8DBF prepara_el_golpe  Velocidad a cero, posicion base centrada y estado listo para lanzar
+L 0x8E05 varia_el_efecto  Mezcla un byte del azar con (0xE03E) para que dos golpes iguales no salgan iguales
+L 0x8E1A carga_los_datos_del_palo  Trae de tabla_palos, con IX, los parametros del palo elegido
+L 0x8E5E anima_el_golpe  Un paso de la bola por fotograma, B veces
+L 0x8E77 mira_si_ha_caido  Avanza y comprueba si la altura se hizo negativa: la bola toca el suelo
+L 0x8EA5 cuenta_los_botes  Cuenta atras de rebotes; al llegar a cero pasa al siguiente tramo
+L 0x8EB1 lee_el_terreno_de_caida  Saca el tipo de terreno de (0xE046) y lo escala para sus dos tablas
+L 0x8EC7 acumula_el_subpixel  Suma el sub-pixel de la coordenada con signo, B veces
+L 0x8EF7 puerta_de_la_fisica  Si (0xE054) esta ocupado no sigue; si no, otro paso de fisica
+L 0x8F09 arranca_el_rodado  Velocidad a cero y tantos pasos como diga (0xE047)
+L 0x8F13 avanza_y_mira_banderas  Un paso mas, y sale en cuanto se levanta alguna bandera de estado
+L 0x8F31 un_paso_mas  Rehace el contador para dar otra vuelta
+L 0x8F32 alterna_el_sonido  Espera fotogramas y va cambiando la pista segun (0xE059)
+L 0x8F40 pinta_la_bola  Variables en 0xE021 en modo normal y en 0xE025 en el alternativo
+L 0x8F50 mueve_la_bola  Actualiza la posicion y le resta el estado de animacion (0xE034)
+L 0x8F62 bola_fuera_de_campo  Con la fila por encima de 0xC0 llama al manejador de fuera de campo
+L 0x8F91 marca_el_segundo_golpe  Enciende el seguimiento del segundo golpe en curso
+L 0x8FB2 marca_reposo  Deja 0xD1, el dibujo de reposo, en (0xE029)
+L 0x8FB7 clasifica_el_angulo  Con menos de doce pasos, clasifica el angulo por la fila desplazada
+L 0x8FED marca_reposo_aqui  El mismo 0xD1, sobre la casilla que traiga HL
+L 0x8FF3 limpia_los_sprites  Borra los doce bytes de atributos antes de repintar el marcador
+
+# ======================================================================
+# DONDE HA CAIDO LA BOLA: EL TERRENO SE LEE DE LA PANTALLA
+# ======================================================================
+L 0x902F fuera_de_campo  Levanta (0xE054) y calla el PSG: la bola se ha ido
+L 0x9037 reposo_del_jugador  Deja el dibujo de reposo en las variables del que juega
+L 0x9043 pon_el_reposo  Escribe el 0xD1 y limpia los sprites
+L 0x9047 aplica_los_incrementos  Suma los dos incrementos con signo a (0xE02E) y (0xE031)
+L 0x9067 media_velocidad  Con (0xE048) puesto, parte DE por dos conservando el signo
+L 0x9072 acumula_la_altura  Suma el desplazamiento a (0xE033) y lo recorta si se pasa
+L 0x9088 escala_la_altura  Por cuatro y menos 0x200: la escala con la que se dibuja
+L 0x9095 altura_al_psg  Manda la altura al registro de tono, que es como suena el vuelo
+L 0x90A1 aplica_el_efecto  Con (0xE03E) puesto, corrige el valor por la curva del golpe
+L 0x90B0 sin_efecto  Devuelve el valor tal cual
+L 0x90B2 mira_si_repite  Con la bandera de (0xE059) puesta guarda el estado y sigue
+L 0x90C1 repite_el_golpe  Restaura la posicion guardada y calla el sonido
+L 0x90E4 limpia_la_repeticion  Baja la bandera de repetir
+L 0x90E8 guarda_la_posicion  Deja la posicion actual en 0xE04A y 0xE04B para el paso siguiente
+L 0x9113 suena_el_bote  Con la altura a cero, pista de PSG 6 y aviso por acarreo
+L 0x9120 descuenta_el_temporizador  Guarda A en (0xE04C) y baja el contador de (0xE04F)
+L 0x912C hunde_la_bola  Con el contador por debajo de doce y el estado en agua, la bola se hunde
+L 0x917E corrige_por_el_signo  Con D distinto de cero, complementa E
+L 0x9185 clasifica_la_caida  Limpia las seis banderas de 0xE056-0xE05B y decide donde ha caido la bola
+L 0x91C3 marca_calle  Levanta (0xE056)
+L 0x91C9 mira_si_es_calle  Un bit de color decide entre calle y lo otro
+L 0x91D0 mira_si_es_calle_al_reves  El mismo bit leido con la condicion cambiada
+L 0x91D7 mira_si_es_verde  Sale sin marcar nada si el bit no esta
+L 0x91DB marca_arena  Levanta (0xE05A)
+L 0x91E1 mira_si_es_arena  Junta el bit con el color para distinguir arena
+L 0x91E9 marca_rough  Levanta (0xE057)
+L 0x91EF mira_si_es_rough  La misma pareja de lecturas para el rough
+L 0x91F7 marca_agua  Levanta (0xE059)
+L 0x91FD mira_si_es_green  Levanta (0xE058) cuando el bit dice green
+L 0x9208 clasifica_por_color  Guarda el estado y reparte segun lo que devuelva la lectura de color
+L 0x921D afina_el_terreno  Cruza el bit del patron con el nibble de color para cerrar el tipo de terreno
+L 0x9257 recupera_la_casilla  Devuelve el puntero guardado
+L 0x9258 clasifica_el_umbral  Reparte la casilla contra los umbrales 0x66 y 0x70
+L 0x9263 marca_fuera  Levanta (0xE05B)
+L 0x926A mira_los_dos_colores  Da igual si el color es 2 o 3: los dos valen
+L 0x9273 lee_el_bit_del_patron  Saca el bit del dibujo que hay justo bajo la bola: mascara de 0x92AB sobre la tabla de patrones que dice (0xF3CB)
+L 0x9295 lee_el_color_de_la_casilla  Lee de la VRAM el color de la casilla bajo la bola. El terreno no sale de ningun mapa: sale de lo que hay pintado en la pantalla
+L 0x92A7 nibble_de_color  Se queda con los cuatro bits bajos, que son el color de fondo
+
+# ======================================================================
+# LA ARITMETICA: TABLAS EXPANDIDAS EN RAM Y CUENTAS POR RESTAS
+# ======================================================================
+L 0x92B3 casilla_bajo_la_bola  Fila y columna dentro de la casilla (el resto de dividir por ocho) para indexar tabla_bits
+L 0x9318 valor_absoluto_de_l  Deja L en positivo y sigue con E
+L 0x9320 valor_absoluto_de_e  Y deja E en positivo
+L 0x9327 lee_las_dos_tablas  Toma el par (0xE500+x) y (0xE600+x) de las dos tablas que init expande en la RAM
+L 0x9335 arranca_la_busqueda  Prepara el paso de 0x80 con el que se va a buscar
+L 0x9339 busca_por_restas  Resta y compara contra la tabla hasta dar con el valor: la busqueda inversa del cartucho
+L 0x9350 afina_la_busqueda  Va partiendo el paso por dos hasta agotarlo
+L 0x9358 clasifica_el_cuadrante  Gira la posicion y se queda con los dos bits que dicen el cuadrante
+L 0x936A prepara_el_reparto  Ocho vueltas con el divisor ya colocado
+L 0x936F reparte_por_bits  Ocho pasos de resta y desplazamiento: la division bit a bit
+L 0x9377 reparte_resta  El paso en el que el divisor cabe
+L 0x9379 lee_la_tabla_de_angulos  Con el cociente, entra en la tabla de 0xE800 y corrige 0x40 si hace falta
+L 0x9385 reparte_por_cuadrante  Tres salidas segun el cuadrante guardado en el AF sombra
+L 0x9391 angulo_restando  El cuadrante en el que el angulo va restado
+L 0x9395 angulo_sumando  Y el que va sumado
+L 0x9399 angulo_medio  El caso de en medio, con desplazamiento de 0x20
+L 0x93A0 angulo_recto  El cuadrante que sale directo, 0x40
+L 0x93A3 prepara_los_catetos  Deja los dos valores en positivo antes de juntarlos
+L 0x93A6 junta_los_dos_catetos  Suma los dos valores leidos de las tablas y busca el resultado de vuelta, recortando a 0x7F
+L 0x93B2 multiplica_arranca  Entra en la multiplicacion con el signo ya apartado en el AF sombra
+L 0x93B7 multiplica_con_signo  La misma entrada, calculando antes el signo del resultado
+L 0x93BD multiplica_ordena  Pone el factor pequeno abajo, que son menos vueltas
+L 0x93C3 multiplica_prepara  Ocho vueltas y el acumulador a cero
+L 0x93C9 multiplica_salta_ceros  Se salta los bits altos que no valen nada
+L 0x93D1 multiplica_suma  El paso clasico: desplaza y suma si el bit esta puesto
+L 0x93D6 multiplica_sigue  La vuelta del bucle
+L 0x93D8 multiplica_pone_el_signo  Devuelve el resultado con el signo que se aparto al empezar
+L 0x93E3 multiplica_devuelve  Sale con la parte alta en A
+L 0x93E5 prepara_la_multiplicacion  Coloca los dos factores y su signo
+L 0x93EB centra_el_valor  Resta 0x40, que es el cero de la escala
+L 0x93ED lee_la_curva  Toma (0xE700+A) de la curva expandida y extiende su signo a DE
+L 0x93F7 expande_la_curva  Convierte las 33 cuentas de tabla_curva en las tablas de la RAM que usan la aritmetica y los angulos
+L 0x93FA expande_y_refleja  Cada pareja se escribe y se refleja a la vez: media tabla vale por la entera
+L 0x9410 expande_toma_la_cuenta  Lee cuantas veces se repite este nivel
+L 0x9411 expande_repite  Escribe el nivel esas veces seguidas
+
+# ======================================================================
+# PANTALLA, MANDOS Y DESCOMPRESORES
+# ======================================================================
+L 0x9425 copia_y_refleja_la_curva  Escribe cada valor en su sitio y en su reflejo, hacia 0xE73F y 0xE740
+L 0x942F copia_media_tabla  El ldir que remata los 128 bytes que faltan
+L 0x9496 monta_la_pantalla  SCREEN 2, apaga el video, limpia la tabla de nombres, descomprime los sprites y engancha H.TIMI
+L 0x94CB interrupcion  Un cuadro: marca (0xE429) y deja que el reproductor de PSG avance un paso
+L 0x94D6 espera_un_cuadro  Baja el marcador de cuadro y espera a que la interrupcion lo levante
+L 0x94DB espera_el_marcador  El bucle de espera propiamente dicho
+L 0x94E0 espera_b_cuadros  Tantos cuadros como diga B
+L 0x94E1 espera_cuadros_bucle  La vuelta que gasta un cuadro por paso
+L 0x94E8 espera_o_pulsacion  Deja pasar BC cuadros, pero sale antes si el mando se pulsa tres lecturas seguidas
+L 0x9505 carga_las_tablas  Las seis llamadas: tres tercios de patrones y tres de color
+L 0x952B carga_un_tercio_de_patron  Con Z levantado carga la tabla corta del rotulo, y si no la larga del campo
+L 0x9533 carga_el_rotulo_patron  Los catorce tiles del rotulo, 112 bytes desde 0xBDAB
+L 0x9542 carga_un_tercio_de_color  Lo mismo para el color
+L 0x954A carga_el_rotulo_color  El color de esos catorce tiles, desde 0xBDDB
+L 0x9559 limpia_la_pantalla  Pone a cero la tabla de nombres y las variables de 0xE249
+L 0x9571 pinta_el_panel  Escribe el panel del marcador entero, veinticuatro filas
+L 0x957B pinta_seis_filas  La variante corta del panel, seis filas desde 0x1A21
+L 0x957F pinta_siete_filas  Y la de siete
+L 0x9581 panel_desde_1a21  Coloca origen y guion para las variantes cortas
+L 0x9587 panel_fila  Diez celdas y un salto de veintidos para caer en la siguiente
+L 0x9596 guion_de_texto  Interpreta el guion: rachas por debajo de 0x20, ASCII literal por encima
+L 0x9597 guion_lee_un_codigo  Decide si el byte es orden de control o caracter
+L 0x95A7 guion_prepara_la_racha  Descuenta uno antes de entrar en el bucle de relleno
+L 0x95A8 guion_rellena  Escribe el relleno tantas celdas como diga la orden
+L 0x95AF guion_escribe_el_caracter  Manda el caracter y pasa al siguiente
+L 0x95B7 guarda_el_campo  Copia las 480 celdas ya dibujadas de 0xE900 al buffer de 0xE069
+L 0x95CE vuelca_por_puerto  Prepara el volcado directo al puerto del VDP
+L 0x95D5 vuelca_una_fila  Veinte bytes por fila
+L 0x95E0 vuelca_con_outi  El volcado byte a byte con OUTI, sin pasar por la BIOS
+L 0x95FE restaura_el_campo  Devuelve las 480 celdas guardadas a su sitio
+L 0x9607 escribe_en_vram  Escribe A donde apunte HL y avanza: el escritor que usan todos los guiones
+L 0x9791 lee_el_disparo  Lectura estable del boton, con la variable (0xE42A) diciendo teclado o joystick
+L 0x9792 disparo_dos_lecturas  Lee dos veces y no se fia hasta que las dos coinciden
+L 0x97AC disparo_guarda  Deja el resultado en (0xE42B)
+L 0x97B1 lee_la_direccion  Lectura estable de la direccion, con el mismo truco de las dos lecturas
+L 0x97BE lee_el_mando  La llamada de la BIOS, con el dispositivo que diga (0xE42A)
+L 0x97C6 lee_los_botones_del_puerto  Enciende el registro 15 del PSG y lee el 14: los botones a pelo
+L 0x97E8 botones_devuelve  Se queda con los cuatro bits bajos, complementados
+L 0x97F7 descomprime_color  Descomprime 2048 bytes de color desde 0xB971 al tercio que traiga HL
+L 0x97FF parejas  El descompresor de parejas: para cuando el puntero de VRAM llega a BC
+L 0x9806 parejas_lee_un_byte  Nibble alto a cero abre bloque; cualquier otro se escribe literal
+L 0x9814 parejas_abre_bloque  Nibble bajo para el contador exterior, byte siguiente para el interior, y detras la pareja
+L 0x9823 parejas_escribe  Alterna los dos bytes de la pareja las veces que diga el contador
+L 0x9834 descomprime_patrones  Descomprime 2048 bytes de patrones desde 0xB324 al tercio que traiga HL
+
+# ======================================================================
+# EL CAMPO: EL GUION DE HOYO Y SU VOLCADO
+# ======================================================================
+L 0x983C rachas  El descompresor de rachas: para cuando el puntero de VRAM llega a BC, no cuando se acaba la fuente
+L 0x9843 rachas_lee_un_byte  Nibble alto 0xA para racha, cualquier otro se escribe literal
+L 0x9851 rachas_abre_racha  Nibble bajo mas dos es la cuenta, y el byte siguiente el valor
+L 0x985B rachas_repite  Escribe el valor esas veces seguidas
+L 0x9863 elige_el_hoyo  Tabla normal de 0x9C33 o alternativa de 0xB1CB segun (0xE00F)
+L 0x9871 hoyo_normal  Indice de (0xE454) sobre la tabla que guarda (0xE000)
+L 0x9877 lee_el_puntero_del_hoyo  Dobla el indice, lee el puntero y copia la cabecera de tres bytes a 0xE451
+L 0x9894 guion_de_hoyo  El interprete del mapa: 0x21 cierra, 0x30-0x5F es racha de material, lo demas es celda literal
+L 0x98B7 guion_pinta_la_racha  Repite el material elegido las veces que diga el nibble bajo
+L 0x98BF guion_celda_literal  Escribe la celda y mira si es la bandera (0xE9)
+L 0x98C8 guion_mira_el_tee_3  El tile 0xD9 marca el tee de un par 3
+L 0x98D0 guion_mira_el_tee_4  El 0xDD, el de un par 4
+L 0x98D8 guion_mira_el_tee_5  Y el 0xE3, el de un par 5
+L 0x98DE guion_apunta_el_tee  Guarda el par en (0xE01C) y donde cae el tee en (0xE459)
+L 0x98E5 guion_siguiente  Avanza fuente y destino y vuelve al bucle
+L 0x98E9 cierra_el_guion  Con el 0x21, lee los tres digitos de la longitud y calcula las coordenadas de bandera y salida
+L 0x99A0 sortea_el_viento_del_hoyo  Un segundo byte del azar, con los cinco bits altos, para el rumbo de (0xE036)
+L 0x99BE posicion_dentro_del_campo  Resta el origen de la rejilla para quedarse con el desplazamiento
+L 0x99C9 fila_y_columna  Cuenta cuantas franjas de veinte caben: la fila, y lo que sobra, la columna
+L 0x9A61 vuelca_el_alternativo  El buffer del modo alternativo esta en 0xEAE0
+L 0x9A66 vuelca_el_campo  Manda las 480 celdas a la tabla de nombres
+L 0x9A69 vuelca_desde_180b  Veinticuatro filas empezando en la columna once
+L 0x9A6E vuelca_una_fila_del_campo  Veinte celdas por fila
+L 0x9A70 vuelca_celda  Escribe la celda y salta doce al acabar la fila
+L 0x9A92 pinta_el_icono_del_hoyo  Dibuja el marcador de hoyo y par, y descompone su patron y su color
+L 0x9ABD recarga_el_tercer_tercio  Devuelve el tercer tercio a las tablas largas y cambia el color del borde
+L 0x9ACE pinta_la_columna_de_color  Siete filas separadas 32 celdas, con el color que traiga A
+L 0x9AD7 columna_de_color_paso  Cada una de esas siete escrituras
+L 0x9AE6 prepara_el_putt  Monta la pantalla del green y clasifica donde esta la bola
+L 0x9B0D elige_el_sonido_del_lie  La pista depende de si la bola cayo en arena
+L 0x9B17 elige_el_sonido_del_agua  Y de si cayo en agua
+
+# ======================================================================
+# EL MEDIDOR DEL GOLPE Y EL REPRODUCTOR DE PSG
+# ======================================================================
+L 0x9B1F elige_el_guion_del_medidor  Cuatro puntos de entrada al guion segun el palo y el modo
+L 0x9B27 pinta_el_fondo_del_medidor  Rellena de color las nueve celdas del medidor y entra por donde toque
+L 0x9B53 guion_del_medidor  Interprete de registros de dos bytes, orden y parametro, hasta el 0xFF; la orden 3 es el clic del golpe
+L 0x9BA2 busca_el_icono  Doble indirecto: el offset del indice mas el propio indice dan el puntero final
+L 0x9BB1 icono_cuatro_filas  Cada fragmento del medidor son cuatro filas
+L 0x9BB5 icono_lee_un_bit  Un bit del mapa dice si la celda lleva dibujo o el relleno 0x94
+L 0x9BBD icono_lee_la_celda  Y si lo lleva, de donde sale
+L 0x9BBF icono_siguiente_fila  Escribe la celda y baja 0x1C para caer en la fila de abajo
+L 0xBE0D arranca_el_psg  Deja el reproductor en reposo: ninguna pista sonando
+L 0xBE19 suena_la_pista  Elige pista por indice, la dobla y lee su puntero en la tabla de 0xBE3B
+L 0xBE4B avanza_el_sonido  El paso de cada cuadro; si no hay pista sonando, no hace nada
+L 0xBE58 cuenta_atras_de_la_nota  Solo lee el byte siguiente cuando la cuenta llega a cero
+L 0xBE61 lee_un_byte_de_pista  Los dos bits altos dicen si el byte es nota o evento de control
+L 0xBE86 evento_o_registro  El bit 5 separa la escritura suelta de los comandos especiales
+L 0xBE8C guarda_el_estado_de_la_pista  Deja la nueva cuenta atras y por donde iba la pista
+L 0xBEA2 reparte_el_evento  El bit 4 separa escribir un registro de los comandos 0x2D, 0x34, 0x35 y 0x3D
+L 0xBEB5 guarda_la_envolvente  Apunta la forma de envolvente para la proxima nota que la pida
+L 0xBEBC comando_parada  El 0x3D silencia el mezclador y para la pista
+L 0xBECA comando_llamada  El 0x34 salta a otro trozo guardando el retorno en su propia pila, con IX
+L 0xBEE1 comando_retorno  El 0x35 vuelve de esa llamada
+L 0xBEF2 sigue_la_pista  Y se vuelve al bucle de la pista

@@ -1,0 +1,107 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Findings — Konami&#x27;s Golf (Konami, 1985)</title>
+<style>
+:root{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;--linea:#23262e;
+  --rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}
+@media (prefers-color-scheme:light){:root{--tinta:#191a1e;--suave:#5a5d66;--fondo:#e9e7e1;
+  --panel:#f7f6f2;--linea:#d0cdc5;--rojo:#b23f34;--cyan:#1c6b7c;--verde:#2b7734;--oro:#8a7420}}
+:root[data-theme="dark"]{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;
+  --linea:#23262e;--rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}
+:root[data-theme="light"]{--tinta:#191a1e;--suave:#5a5d66;--fondo:#e9e7e1;--panel:#f7f6f2;
+  --linea:#d0cdc5;--rojo:#b23f34;--cyan:#1c6b7c;--verde:#2b7734;--oro:#8a7420}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);padding:0 1.25rem 6rem;
+  font:15px/1.7 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.w{max-width:1120px;margin:0 auto}
+.n{max-width:68ch}
+h1,h2,h3,h4{font-weight:400;text-wrap:balance}
+a{color:var(--cyan)}
+img{image-rendering:pixelated;max-width:100%;height:auto;display:block}
+header.top{display:flex;flex-direction:column;align-items:center;gap:1.5rem;
+  padding:4rem 0 2rem;text-align:center}
+header.top img{width:min(100%,642px)}
+.claim{max-width:60ch;color:var(--suave);font-size:1.05rem}
+.claim b{color:var(--tinta);font-weight:400}
+.ficha{display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.5rem;width:100%;
+  font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);
+  border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);padding:.85rem 0}
+.ficha b{color:var(--rojo);font-weight:400}
+nav{display:flex;flex-wrap:wrap;gap:1.25rem;justify-content:center;padding:1.25rem 0;
+  font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+nav a{color:var(--suave);text-decoration:none;border-bottom:1px solid transparent}
+nav a:hover,nav a:focus{color:var(--tinta);border-bottom-color:var(--rojo)}
+nav.docs{border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);
+  margin-bottom:1rem}
+section{margin-top:4.5rem;scroll-margin-top:1rem}
+section>h2{font-size:1rem;letter-spacing:.1em;text-transform:uppercase;
+  border-left:3px solid var(--rojo);padding-left:.9rem;margin:0 0 1.5rem}
+.cifras{display:grid;gap:1px;background:var(--linea);border:1px solid var(--linea);
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.cifra{background:var(--panel);padding:1.1rem}
+.cifra b{display:block;font-size:1.7rem;color:var(--oro);font-weight:400;
+  font-variant-numeric:tabular-nums;line-height:1.2}
+.cifra span{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--suave)}
+.hall{border-top:1px solid var(--linea);padding-top:1.75rem;margin-top:2.5rem}
+.hall:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.hall h3{margin:0 0 .75rem;font-size:1.15rem;color:var(--rojo)}
+.hall h4{color:var(--oro);margin:1.5rem 0 .5rem;font-size:.95rem}
+.hall p{margin:0 0 1rem}
+pre.asm{background:var(--panel);border-left:2px solid var(--verde);margin:1.25rem 0;
+  padding:1rem 1.1rem;overflow-x:auto;font-size:13px;line-height:1.6;color:var(--tinta)}
+.par{display:grid;gap:1.25rem;grid-template-columns:1fr}
+@media(min-width:820px){.par{grid-template-columns:1fr 1fr}}
+.par figure{margin:0}
+table{border-collapse:collapse;width:100%;margin:1.25rem 0;font-size:13px;display:block;
+  overflow-x:auto}
+th,td{text-align:left;padding:.5rem .75rem;border-bottom:1px solid var(--linea)}
+th{color:var(--suave);font-weight:400;font-size:11px;letter-spacing:.07em;text-transform:uppercase}
+td.num{font-variant-numeric:tabular-nums;color:var(--oro)}
+.nivel{margin-top:2rem}
+.nivel h3{margin:0 0 .9rem;font-size:.95rem;letter-spacing:.06em;text-transform:uppercase}
+.nivel em{color:var(--cyan);font-style:normal}
+.sep{color:var(--suave);margin:0 .6rem}
+.rejilla{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.rejilla figure{margin:0;background:var(--panel);box-shadow:0 0 0 1px var(--linea)}
+.rejilla figcaption{display:flex;justify-content:space-between;padding:.45rem .65rem;
+  font-size:11px;color:var(--suave);border-top:1px solid var(--linea)}
+.dir{font-variant-numeric:tabular-nums;color:var(--verde)}
+footer{margin-top:5rem;padding-top:1.5rem;border-top:1px solid var(--linea);
+  color:var(--suave);font-size:12px}
+
+/* Aviso de trabajo en curso: tiene que verse antes que las cifras, porque un
+   100% mal leido hace mas dano que no ponerlo. */
+.aviso{background:#3a2a10;border-left:3px solid var(--oro);margin:1.5rem auto;
+  padding:1rem 1.2rem;max-width:900px;border-radius:4px}
+.aviso p{margin:0;color:var(--tinta);font-size:15px;line-height:1.65}
+.galeria{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:1.5rem;margin:1.5rem 0}
+.galeria figure{margin:0}
+.galeria img{width:100%;height:auto;image-rendering:pixelated;
+  border:1px solid var(--linea);border-radius:3px}
+.galeria figcaption{color:var(--suave);font-size:13px;margin-top:.5rem}
+audio{display:block;width:100%;max-width:640px;margin:.75rem 0 1.5rem}
+</style>
+<div class="w"><nav class="top"><a href="index.html">Home</a><a href="GETTING-STARTED.html">Start</a><a href="THE-GAME.html">The game</a><a href="THE-CARTRIDGE.html">The cartridge</a><a href="THE-CODE.html">The code</a><a href="FINDINGS.html" style=color:var(--tinta)>Findings</a><a href="IN-THE-EMULATOR.html">In the emulator</a><a href="OPEN-QUESTIONS.html">Open questions</a><a href="es/HALLAZGOS.html" style="margin-left:auto;color:var(--oro)">Castellano</a></nav>
+<h1 id="findings">Findings</h1>
+<h2 id="a-hole-s-header-is-its-palette">A hole&#x27;s header is its palette</h2>
+<p>Every map starts with three bytes the cartridge copies to 0xE451. In the script, a <code>0x3n</code>, <code>0x4n</code> or <code>0x5n</code> byte repeats one of those three <em>n</em>+1 times.</p>
+<p>What links the two is an offset of three: the index comes from the opcode&#x27;s high nibble, and the table it reads from starts at <b>0xE44E</b>, three bytes before the header. So 3, 4 and 5 land right on it. There is no palette table anywhere; there is an offset that makes the hole&#x27;s header <em>be</em> the palette.</p>
+<h2 id="par-and-length-live-inside-the-map">Par and length live inside the map</h2>
+<p>There is no hole card either. The <b>par</b> is told by the tile that draws the tee: 0xD9 is a par 3, 0xDD a par 4 and 0xE3 a par 5, and the interpreter takes the chance to note where it falls and put the ball there. The <b>length</b> is three ASCII digits stuck behind the 0x21 that closes the map, and the scoreboard writes them out as they are with an &#x27;m&#x27; beside them.</p>
+<p>Add the eighteen up and you get par 72 and 6,430 metres.</p>
+<h2 id="one-pattern-table-for-all-three-thirds">One pattern table for all three thirds</h2>
+<p>The MSX&#x27;s SCREEN 2 is three independent thirds: for all three to hold the same thing you have to write it three times. 0x9505 makes the six calls - three of patterns and three of colour - but <b>0x9834 sets <code>DE=0xB324</code> again on every one</b>, so all three decompress the same source. The game&#x27;s entire pattern table is 1,613 compressed bytes.</p>
+<h2 id="the-wordmark-is-loaded-by-entering-halfway-into-an-instruction">The wordmark is loaded by entering halfway into an instruction</h2>
+<p>0x9505 is an <code>or 0AFh</code>, that is, the two bytes <code>F6 AF</code>. Call there and A comes out non-zero, the Z flag goes clear, and the six calls that follow load the long tables: the course.</p>
+<p>But 0x8829 does not call 0x9505, it calls <b>0x9506</b>, the second byte of that same instruction. And <code>0xAF</code> on its own is <code>xor a</code>. So entering there runs the operand as an instruction, zeroes A and <b>sets the Z flag</b>, and the six calls load two short tables instead.</p>
+<p>One two-byte instruction that is two different instructions depending on where you come in, and each entry picks a set of tables. The short ones write 112 bytes - fourteen tiles, 0x10 to 0x1D - on top of what was already there: they are the letters of HOLE IN ONE.</p>
+<h2 id="the-wordmark-s-two-tables-overrun-by-eight-bytes">The wordmark&#x27;s two tables overrun by eight bytes</h2>
+<p>They fall short: they give 104 of the 112 bytes that have to be written. Since the decompressor stops on the VRAM pointer and not on the source, it keeps reading whatever comes next. The last eight bytes of tile 0x1D come from the colour table&#x27;s header, and the colour table&#x27;s own come from the start of the code at 0xBE0D.</p>
+<p>All sixteen bytes sit like that in the emulator&#x27;s VRAM. And it never shows, because nothing names tile 0x1D: the wordmark&#x27;s two halves stop at 0x1C.</p>
+<h2 id="the-greens-use-exactly-the-tiles-the-wordmark-overwrites">The greens use exactly the tiles the wordmark overwrites</h2>
+<p>The three putting greens are drawn with tiles 0x10 to 0x1F - the fourteen the wordmark overwrites, plus two. The eighteen holes, on the other hand, do not name a single one of that range.</p>
+<p>That is why the cartridge can leave the wordmark in place for the whole round without reloading anything - checked: the pattern and colour tables come out identical to the title&#x27;s across six dumps with the game running - and only has to bring the long tables back when it is time to putt.</p>
+<h2 id="ten-columns-for-the-scoreboard-twenty-for-the-course">Ten columns for the scoreboard, twenty for the course</h2>
+<p>0x9571 writes ten cells per row and skips twenty-two, twenty-four times over: the panel fills columns 1 to 10. 0x9A66 dumps the hole&#x27;s 480 cells as twenty columns by twenty-four rows from 0x180B, which is column 11. Neither half is drawn centred, so they never collide.</p>
+<footer><p><em>Konami's Golf</em> was published by Konami for the MSX; its catalogue number is RC-723 and it is 16 KB. All rights in the game remain with their holders. This is preservation, study and documentation work, and the cartridge image is not distributed.</p></footer></div>

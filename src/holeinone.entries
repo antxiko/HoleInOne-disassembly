@@ -1,0 +1,23 @@
+# Puntos de entrada de Hole in One (HAL Laboratory, 1984). ROM de 16 KB en
+# 0x8000 (pagina 2).
+#
+# La cabecera "AB" declara DOS ganchos, no uno. Comprobado en el volcado, los
+# bytes 0-9 son 41 42 28 80 10 80 00 00 00 00:
+#   INIT      en 0x8028 (bytes 2-3: 28 80)
+#   STATEMENT en 0x8010 (bytes 4-5: 10 80)
+#   DEVICE y TEXT van a cero.
+0x8028   # INIT, la BIOS lo llama tras inicializar la maquina
+
+# STATEMENT: la BIOS le pasa el texto de cualquier sentencia BASIC que no
+# reconoce. En 0x8024, justo antes de INIT, hay cuatro bytes ASCII "GOLF"
+# (47 4F 4C 46) que 0x8010 compara contra el texto entrante -asi que el
+# cartucho registra el comando GOLF para volver a lanzar el juego desde BASIC
+# sin quitarlo-. El trazado estatico no llega aqui desde INIT.
+0x8010   # STATEMENT, gancho de la cabecera para el comando GOLF
+
+# LA INTERRUPCION. La rutina de 0x9496 (que INIT llama para montar SCREEN 2)
+# engancha H.TIMI a mano: `di / ld a,0C3h / ld (0FD9Fh),a / ld hl,094CBh /
+# ld (0FDA0h),hl / ei` en 0x94B5-0x94C1, o sea que instala un jp 94CBh en el
+# gancho de interrupcion de vblank. El trazado estatico no puede llegar solo:
+# la BIOS salta ahi cada interrupcion desde que INIT termina de arrancar.
+0x94cb   # manejador de interrupcion (vblank), enganchado en H.TIMI por 0x9496
