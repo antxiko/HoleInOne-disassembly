@@ -1,5 +1,41 @@
 # Hallazgos
 
+## Los dieciocho hoyos son un solo mapa
+
+Las dieciocho pantallas no son dieciocho decorados sueltos. Son ventanas de un
+mismo campo de **20 × 415 casillas**, apilado con el hoyo 1 en el extremo sur y
+el 18 en el norte, y dos hoyos seguidos **comparten una fila**: la de arriba del
+hoyo *n* es la de abajo del *n*+1.
+
+Lo vio [theNestruo](https://github.com/theNestruo), en el issue #1. Aquí está
+medido, y la medida es lo que vigila `tests/test_campo_continuo.py`:
+
+| filas comparadas | casillas iguales, de 20 |
+|---|---|
+| la fila compartida (arriba de *n* / abajo de *n*+1) | **70,9 %** |
+| dos filas pegadas *dentro* de un mismo hoyo — la línea base | 41,6 % |
+| dos filas del mismo hoyo que no se tocan | 21,0 % |
+| apilado al revés — lo que se publicó aquí primero | **35,9 %** |
+
+La línea base que importa es la del medio. Una fila compartida tiene que
+parecerse más que dos filas que simplemente están una al lado de la otra, y así
+es en las diecisiete junturas tomadas una a una. Apilarlo al revés no es que dé
+menos: da *por debajo* de dos filas cualesquiera del mismo hoyo.
+
+El solape es de una fila exacta. Probando solapes de una a seis filas, la de una
+gana en las diecisiete parejas.
+
+En el guión de un hoyo no hay ni una coordenada: la continuidad está dibujada,
+no calculada. El sentido lo da el propio juego, porque los dieciocho tees caen
+en las filas de arriba y las dieciocho banderas en las de abajo, así que cada
+hoyo se juega de norte a sur y el campo se recorre de sur a norte.
+
+**Cómo se falló esto la primera vez.** La primera respuesta a ese issue daba 7,2
+casillas iguales de 20 y decía que la premisa no se sostenía. El número era
+correcto y la lectura estaba del revés: comparaba la fila de *abajo* del hoyo
+*n* contra la de *arriba* del *n*+1, que es la pila boca abajo. El issue decía
+"de abajo arriba" con todas las letras.
+
 ## La cabecera del hoyo es su paleta
 
 Cada mapa empieza con tres bytes que el cartucho copia a 0xE451. En el guión,

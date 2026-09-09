@@ -391,6 +391,148 @@ def mosaico_de_hoyos(rom, v, fn, esc=1, cols=6, margen=6):
 
 
 # ==========================================================================
+# EL CAMPO ENTERO: LOS DIECIOCHO HOYOS SON UNA SOLA TIRA
+# ==========================================================================
+# Lo vio theNestruo (issue #1). Las dieciocho pantallas no son dieciocho
+# decorados sueltos: son ventanas de un mismo mapa, apiladas con el hoyo 1
+# ABAJO y el 18 ARRIBA, y dos consecutivas comparten UNA fila.
+#
+# Aqui no se da por bueno porque lo diga el issue: encaje_de_las_junturas() lo
+# mide, y de paso mide el sentido contrario -que es como se publico primero-,
+# que sale POR DEBAJO de la linea base.
+SOLAPE = 1                          # filas que comparten dos hoyos seguidos
+ALTO_TIRA = 24 + 17 * (24 - SOLAPE)  # 415 filas
+
+
+def _fila(rej, f):
+    return rej[f * 20:(f + 1) * 20]
+
+
+def _iguales(a, b):
+    return sum(1 for x, y in zip(a, b) if x == y) / 20.0
+
+
+def encaje_de_las_junturas(rom):
+    """Mide el encaje de los bordes en los dos sentidos, con sus controles.
+
+    Los cuatro numeros van en tanto por uno de casillas iguales:
+
+      juntura    la fila de ARRIBA del hoyo n contra la de ABAJO del n+1, que
+                 es la lectura de theNestruo
+      invertido  la de ABAJO del n contra la de ARRIBA del n+1, que es lo que
+                 se publico primero
+      vecinas    dos filas seguidas DENTRO de un mismo hoyo. Esta es la linea
+                 base que de verdad importa: si la juntura no supera a dos
+                 filas cualesquiera que estan pegadas, no prueba nada
+      lejanas    dos filas del mismo hoyo que no se tocan
+    """
+    rej = [hoyo(rom, i)["rejilla"] for i in range(18)]
+    junt = [_iguales(_fila(rej[i], 0), _fila(rej[i + 1], 23))
+            for i in range(17)]
+    inv = [_iguales(_fila(rej[i], 23), _fila(rej[i + 1], 0))
+           for i in range(17)]
+    vec = [_iguales(_fila(rej[h], f), _fila(rej[h], f + 1))
+           for h in range(18) for f in range(23)]
+    lej = [_iguales(_fila(rej[h], a), _fila(rej[h], b))
+           for h in range(18) for a in range(24) for b in range(a + 2, 24)]
+
+    def m(x):
+        return sum(x) / len(x)
+
+    return dict(juntura=m(junt), invertido=m(inv), vecinas=m(vec),
+                lejanas=m(lej), por_pareja=junt)
+
+
+def tira_del_campo(rom):
+    """Apila los dieciocho hoyos y devuelve (celdas, tercios), las dos de
+    ALTO_TIRA x 20.
+
+    El hoyo 1 va abajo del todo. La fila que comparten dos hoyos se pinta con
+    la del de ABAJO -la del hoyo que se esta jugando cuando se ve-, porque las
+    dos versiones de esa fila no son identicas: coinciden en el 71 % de sus
+    casillas, que es lo que mide encaje_de_las_junturas().
+    """
+    celdas = [[0] * 20 for _ in range(ALTO_TIRA)]
+    tercios = [[0] * 20 for _ in range(ALTO_TIRA)]
+    for i in range(17, -1, -1):
+        rej = hoyo(rom, i)["rejilla"]
+        arriba = ALTO_TIRA - 24 - i * (24 - SOLAPE)
+        for f in range(24):
+            for c in range(20):
+                celdas[arriba + f][c] = rej[f * 20 + c]
+                tercios[arriba + f][c] = f // 8
+    return celdas, tercios
+
+
+def _numero(v, px, W, cx, cy, n, esc, ancho=2):
+    """Escribe un numero con la fuente del propio cartucho, que es ASCII
+    directa: L_9596 mete el byte del texto tal cual como tile.
+
+    Se alinea a la derecha SIN rellenar por delante, porque el tile 0x20 de
+    este cartucho no es un espacio en blanco: lleva dibujo."""
+    d = str(n)
+    for k, c in enumerate(d):
+        celda(v, px, W, cx + (ancho - len(d) + k) * 8 * esc, cy, 0,
+              ord(c), esc)
+
+
+def campo_entero(rom, v, fn, trozos=6, esc=1, margen=8, franja=2):
+    """La tira de 20 x 415 casillas, cortada en columnas para poder mirarla.
+
+    Entera mide una casilla de ancho por veinte de alto, asi que se parte en
+    `trozos` columnas de tres hoyos puestas en orden de lectura: la primera es
+    la punta norte del mapa -el hoyo 18- y la ultima acaba en el hoyo 1. Cada
+    columna REPITE la fila con la que empieza la siguiente, que es justo la
+    fila que los dos hoyos comparten.
+    """
+    celdas, tercios = tira_del_campo(rom)
+    por_trozo = 18 // trozos
+    alto = 24 + (por_trozo - 1) * (24 - SOLAPE)
+    anchoc = (franja + 20) * 8 * esc
+    W = trozos * (anchoc + margen) + margen
+    H = alto * 8 * esc + 2 * margen
+    px = lienzo(W, H, SEPARA)
+    for k in range(trozos):
+        f0 = k * (alto - SOLAPE)
+        cx = k * (anchoc + margen) + margen
+        for f in range(alto):
+            for c in range(20):
+                celda(v, px, W, cx + (franja + c) * 8 * esc,
+                      margen + f * 8 * esc, tercios[f0 + f][c],
+                      celdas[f0 + f][c], esc)
+        # el numero de cada hoyo, en la franja, a la altura de su fila 12
+        for j in range(por_trozo):
+            i = 17 - k * por_trozo - j          # indice del hoyo
+            arriba = ALTO_TIRA - 24 - i * (24 - SOLAPE) - f0
+            _numero(v, px, W, cx, margen + (arriba + 11) * 8 * esc,
+                    i + 1, esc)
+    png(W, H, px, fn)
+
+
+def junturas_de_cerca(rom, v, fn, cuales=(0, 5, 10, 16), radio=5, esc=2,
+                      margen=8):
+    """Cuatro junturas de cerca, para que se vea que el decorado cruza.
+
+    `cuales` son indices de pareja: 0 es la juntura entre el hoyo 1 y el 2.
+    """
+    celdas, tercios = tira_del_campo(rom)
+    alto = 2 * radio + 1
+    anchoc = 20 * 8 * esc
+    W = len(cuales) * (anchoc + margen) + margen
+    H = alto * 8 * esc + 2 * margen
+    px = lienzo(W, H, SEPARA)
+    for k, i in enumerate(cuales):
+        j = ALTO_TIRA - 24 - i * (24 - SOLAPE)    # la fila comun
+        f0 = max(0, min(ALTO_TIRA - alto, j - radio))
+        cx = k * (anchoc + margen) + margen
+        for f in range(alto):
+            for c in range(20):
+                celda(v, px, W, cx + c * 8 * esc, margen + f * 8 * esc,
+                      tercios[f0 + f][c], celdas[f0 + f][c], esc)
+    png(W, H, px, fn)
+
+
+# ==========================================================================
 # COMPROBACION CONTRA LA VRAM DEL EMULADOR
 # ==========================================================================
 def comprueba(rom, carpeta):
@@ -475,6 +617,19 @@ def main(argv):
     # que los catorce tiles del rotulo siguen puestos: comprobado contra seis
     # volcados de partida, donde las dos tablas salen identicas.
     mosaico_de_hoyos(rom, v, ruta("hoyos.png"))
+
+    # Y los mismos dieciocho apilados en la tira que forman de verdad, con la
+    # medida que lo sostiene delante.
+    e = encaje_de_las_junturas(rom)
+    print("    el campo es UNA tira de 20 x %d casillas:" % ALTO_TIRA)
+    print("      juntura (arriba de n / abajo de n+1)   %5.1f %%" % (100 * e["juntura"]))
+    print("      al reves, que es como se publico       %5.1f %%" % (100 * e["invertido"]))
+    print("      linea base: filas pegadas del mismo hoyo %3.1f %%"
+          % (100 * e["vecinas"]))
+    print("      linea base: filas sueltas del mismo hoyo %3.1f %%"
+          % (100 * e["lejanas"]))
+    campo_entero(rom, v, ruta("campo.png"))
+    junturas_de_cerca(rom, v, ruta("junturas.png"))
     for i, n in ((0, 1), (3, 4), (1, 2)):
         h = hoyo(rom, i)
         pon_rejilla(v, h["rejilla"])

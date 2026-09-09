@@ -31,6 +31,17 @@ HOYOS = 18
 PAR = 72
 METROS = 6430
 
+# El campo no son dieciocho decorados sueltos sino UNA tira de 20 x 415
+# casillas. Lo vio theNestruo (issue #1) y lo mide
+# tools/graficos.py:encaje_de_las_junturas(), que imprime estos cuatro numeros
+# al correr `make web`. Van en % de casillas iguales de las veinte de una fila,
+# y tests/test_campo_continuo.py comprueba que siguen siendo los del binario.
+ALTO_TIRA = 415
+JUNTURA = 70.9        # arriba del hoyo n contra abajo del n+1: la lectura buena
+JUNTURA_INV = 35.9    # al reves, que es como se publico primero
+BASE_PEGADAS = 41.6   # dos filas pegadas dentro de un mismo hoyo: la linea base
+BASE_SUELTAS = 21.0   # dos filas sueltas del mismo hoyo
+
 
 def mil(n, idioma):
     return f"{n:,}".replace(",", "." if idioma == "es" else ",")
@@ -130,6 +141,29 @@ TXT = {
 
 HALLAZGOS = {
     "es": [
+        ("Los dieciocho hoyos son un solo mapa, y se apilan de abajo arriba",
+         "<p>Las dieciocho pantallas no son dieciocho decorados sueltos: son "
+         "<b>ventanas de un mismo campo</b> de 20 × %d casillas. El hoyo 1 "
+         "está en el extremo sur, el 18 en el norte, y dos hoyos seguidos "
+         "<b>comparten una fila</b>: la de arriba del hoyo <i>n</i> es la de "
+         "abajo del <i>n</i>+1. Por eso el lago con el que acaba el hoyo 1 "
+         "está al pie del 2, y el mar que corona el 2 es el que baña el 3.</p>"
+         "<p>Lo vio <b>theNestruo</b>. Aquí está medido: la fila que comparten "
+         "coincide en el <b>%.1f %%</b> de sus veinte casillas, frente al "
+         "<b>%.1f %%</b> de dos filas pegadas cualesquiera dentro de un mismo "
+         "hoyo —que es la línea base que hay que superar— y al %.1f %% de dos "
+         "filas sueltas. Las diecisiete junturas la superan, una a una. Y el "
+         "solape es de <b>una fila exacta</b>: probando de una a seis, la de "
+         "una gana en las diecisiete parejas.</p>"
+         "<p>Apilado <b>al revés</b> —el hoyo 2 debajo del 1, que es como se "
+         "publicó aquí primero— da el <b>%.1f %%</b>: por debajo de la línea "
+         "base. Lo que fallaba era la medida, no el mapa.</p>"
+         "<p>En el guión de un hoyo no hay ni una coordenada: la continuidad "
+         "está <b>dibujada</b>, no calculada. Y el sentido lo dice el propio "
+         "juego, porque los dieciocho tees caen en las filas de arriba y las "
+         "dieciocho banderas en las de abajo: cada hoyo se juega de norte a "
+         "sur, y el campo se recorre de sur a norte.</p>"
+         % (ALTO_TIRA, JUNTURA, BASE_PEGADAS, BASE_SUELTAS, JUNTURA_INV)),
         ("Cada hoyo declara sus tres materiales y luego pinta con ellos",
          "<p>Un hoyo entero ocupa unos trescientos bytes, y el truco está en "
          "los <b>tres primeros</b>. El cartucho los copia a 0xE451 y ahí se "
@@ -197,6 +231,30 @@ HALLAZGOS = {
          "ninguna se dibuja centrada: cada una sabe su ancho.</p>"),
     ],
     "en": [
+        ("The eighteen holes are one single map, stacked bottom to top",
+         "<p>The eighteen screens are not eighteen separate backdrops: they "
+         "are <b>windows onto one course</b> of 20 × %d cells. Hole 1 is the "
+         "southern end, hole 18 the northern one, and two consecutive holes "
+         "<b>share one row</b>: the top row of hole <i>n</i> is the bottom row "
+         "of hole <i>n</i>+1. That is why the lake hole 1 ends in sits at the "
+         "foot of hole 2, and the sea crowning hole 2 is the one washing "
+         "hole 3.</p>"
+         "<p><b>theNestruo</b> spotted this. Here it is measured: the shared "
+         "row matches on <b>%.1f %%</b> of its twenty cells, against "
+         "<b>%.1f %%</b> for any two adjacent rows <i>within</i> a single hole "
+         "— the baseline it has to beat — and %.1f %% for two rows that do not "
+         "touch. All seventeen joins beat it, one by one. And the overlap is "
+         "<b>exactly one row</b>: trying one through six, one wins in all "
+         "seventeen pairs.</p>"
+         "<p>Stacked <b>the other way round</b> — hole 2 below hole 1, which "
+         "is how this site had it first — gives <b>%.1f %%</b>: below the "
+         "baseline. What was wrong was the measurement, not the map.</p>"
+         "<p>There is not a single coordinate in a hole's script: the "
+         "continuity is <b>drawn</b>, not computed. And the game itself gives "
+         "the direction, because all eighteen tees sit in the top rows and all "
+         "eighteen flags in the bottom ones: every hole is played north to "
+         "south, and the course is walked south to north.</p>"
+         % (ALTO_TIRA, JUNTURA, BASE_PEGADAS, BASE_SUELTAS, JUNTURA_INV)),
         ("Every hole declares its three materials and then paints with them",
          "<p>A whole hole takes some three hundred bytes, and the trick is in "
          "the <b>first three</b>. The cartridge copies them to 0xE451 and "
@@ -265,6 +323,32 @@ HALLAZGOS = {
 }
 
 GALERIA = [
+    ("campo.png",
+     "<b>El campo entero</b>: los dieciocho hoyos apilados en la tira de "
+     "20 × %d casillas que forman de verdad, con el 1 abajo del todo y el 18 "
+     "arriba. Está cortado en seis columnas de tres hoyos porque entero mide "
+     "una casilla de ancho por veinte de alto; cada columna sigue por arriba "
+     "de la de su derecha, y la fila con la que empieza cada una es la misma "
+     "con la que acaba la anterior. Los números son los del hoyo, escritos con "
+     "la fuente del propio cartucho. El río, el mar y el desierto cruzan las "
+     "junturas sin cortarse: el campo es <b>una isla</b>" % ALTO_TIRA,
+     "<b>The whole course</b>: the eighteen holes stacked into the 20 × %d "
+     "cell strip they really form, hole 1 at the very bottom and hole 18 at "
+     "the top. It is cut into six columns of three holes because in one piece "
+     "it is one cell wide for every twenty tall; each column continues above "
+     "the one to its right, and the row each starts on is the row the previous "
+     "one ended on. The numbers are the hole numbers, written in the "
+     "cartridge's own font. River, sea and desert cross the joins uncut: the "
+     "course is <b>an island</b>" % ALTO_TIRA),
+    ("junturas.png",
+     "Cuatro junturas de cerca —hoyos 1/2, 6/7, 11/12 y 17/18—, cinco filas a "
+     "cada lado de la que comparten. El lago, la arena y la orilla siguen de "
+     "un hoyo al otro sin un salto. La juntura de los hoyos 6 y 7 es la más "
+     "floja de las diecisiete y aun así el desierto cruza entero",
+     "Four joins up close — holes 1/2, 6/7, 11/12 and 17/18 — five rows either "
+     "side of the row they share. Lake, sand and shoreline carry from one hole "
+     "to the next without a jump. The join between holes 6 and 7 is the "
+     "weakest of the seventeen and the desert still crosses it whole"),
     ("hoyos.png",
      "<b>Los dieciocho hoyos del campo</b>, dibujados uno a uno con el mismo "
      "intérprete de guiones que corre el Z80, siguiendo los punteros de "

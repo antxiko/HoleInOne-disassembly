@@ -1,5 +1,42 @@
 # Findings
 
+## The eighteen holes are one single map
+
+The eighteen screens are not eighteen separate backdrops. They are windows onto
+one course of **20 × 415 cells**, stacked with hole 1 at the southern end and
+hole 18 at the northern one, and two consecutive holes **share one row**: the
+top row of hole *n* is the bottom row of hole *n*+1.
+
+This was spotted by [theNestruo](https://github.com/theNestruo), in issue #1.
+It is measured here, and the measurement is what `tests/test_campo_continuo.py`
+guards:
+
+| compared rows | cells equal, of 20 |
+|---|---|
+| the shared row (top of *n* / bottom of *n*+1) | **70.9 %** |
+| two adjacent rows *within* one hole — the baseline | 41.6 % |
+| two rows of one hole that do not touch | 21.0 % |
+| stacked the other way round — what this site published first | **35.9 %** |
+
+The baseline that matters is the middle one. A shared row has to look more alike
+than any two rows that merely sit next to each other, and it does, in all
+seventeen joins taken one by one. Stacking the other way does not just score
+lower: it scores *below* rows picked at random from the same hole.
+
+The overlap is exactly one row. Trying overlaps of one to six rows, one wins in
+all seventeen pairs.
+
+There is not a single coordinate anywhere in a hole's script — the continuity is
+drawn, not computed. The direction comes from the game itself: all eighteen tees
+sit in the top rows and all eighteen flags in the bottom ones, so every hole is
+played north to south and the course is walked south to north.
+
+**A note on how this went wrong the first time.** The original answer to that
+issue reported 7.2 cells matching out of 20 and called the premise unfounded.
+That number was right and the reading was backwards: it compared the *bottom* of
+hole *n* against the *top* of hole *n*+1, which is the stack upside down. The
+issue had said "bottom to top" plainly enough.
+
 ## A hole's header is its palette
 
 Every map starts with three bytes the cartridge copies to 0xE451. In the script,
