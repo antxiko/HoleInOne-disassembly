@@ -4,10 +4,14 @@
 El diseno es el compartido por la serie (tools/estilo_web.py) y la pagina sale
 autocontenida, con las imagenes embebidas como data URI.
 
-Las imagenes NO son ilustraciones ni capturas: las dibuja tools/graficos.py a
-partir de los propios bytes de la ROM, ejecutando en Python los mismos
-descompresores y los mismos interpretes de guion que corre el Z80, y estan
-comprobadas byte a byte contra la VRAM de openMSX. Ninguna se ha retocado.
+Las imagenes NO son ilustraciones: las dibuja tools/graficos.py a partir de los
+propios bytes de la ROM, ejecutando en Python los mismos descompresores y los
+mismos interpretes de guion que corre el Z80, y estan comprobadas byte a byte
+contra la VRAM de openMSX. Ninguna se ha retocado.
+
+La unica captura de pantalla es call_golf.png, y esta ahi porque lo que ensena
+es el cartucho corriendo con un campo que no esta en su ROM: la saca
+tools/omsx_call_golf.tcl de openMSX.
 
 Uso: make_web.py <docs/imagenes> <salida.html> <idioma>
 """
@@ -50,7 +54,7 @@ def mil(n, idioma):
 TXT = {
     "es": dict(
         titulo="Hole in One — desensamblado comentado",
-        aviso="<b>Aquí no hay ninguna ilustración ni captura.</b> El rótulo, "
+        aviso="<b>Aquí no hay ninguna ilustración.</b> El rótulo, "
               "el marcador y <b>los dieciocho hoyos</b> están <b>dibujados "
               "desde los bytes de la ROM</b>, ejecutando en Python los mismos "
               "descompresores y el mismo intérprete de guiones que corre el "
@@ -58,8 +62,10 @@ TXT = {
               "13.664 bytes idénticos</b> —los nueve que bailan son los "
               "dígitos del marcador, que el juego escribe en marcha— y "
               "<b>las 480 celdas de cada hoyo clavadas</b> en seis volcados "
-              "de partida. El listado y las cifras salen del binario y se "
-              "reproducen con <code>make</code>.",
+              "de partida. La única captura de pantalla de esta página es la "
+              "de <code>CALL GOLF</code>, porque ahí lo que se enseña es "
+              "justamente <b>el cartucho corriendo</b>. El listado y las cifras "
+              "salen del binario y se reproducen con <code>make</code>.",
         claim="Un campo de dieciocho hoyos, par 72 y 6.430 metros, metido en "
               "16 KB: cada hoyo cabe en unos trescientos bytes porque declara "
               "tres materiales en su cabecera y luego pinta con ellos, la "
@@ -94,7 +100,7 @@ TXT = {
     ),
     "en": dict(
         titulo="Hole in One — a commented disassembly",
-        aviso="<b>There is not one illustration or capture here.</b> The "
+        aviso="<b>There is not one illustration here.</b> The "
               "wordmark, the scoreboard and <b>all eighteen holes</b> are "
               "<b>drawn from the bytes of the ROM</b>, by running in Python "
               "the same decompressors and the same script interpreter the Z80 "
@@ -102,8 +108,10 @@ TXT = {
               "13,664 bytes identical</b> — the nine that differ are the "
               "scoreboard digits, which the game writes as it plays — and "
               "<b>all 480 cells of every hole exact</b> across six in-game "
-              "dumps. The listing and the numbers come from the binary and "
-              "are reproducible with <code>make</code>.",
+              "dumps. The one screen capture on this page is the "
+              "<code>CALL GOLF</code> one, because what it shows is precisely "
+              "<b>the cartridge running</b>. The listing and the numbers come "
+              "from the binary and are reproducible with <code>make</code>.",
         claim="An eighteen-hole course, par 72 and 6,430 metres, inside "
               "16 KB: each hole fits in some three hundred bytes because it "
               "declares three materials in its header and then paints with "
@@ -349,6 +357,31 @@ GALERIA = [
      "side of the row they share. Lake, sand and shoreline carry from one hole "
      "to the next without a jump. The join between holes 6 and 7 is the "
      "weakest of the seventeen and the desert still crosses it whole"),
+    ("campo_propio.png",
+     "<b>Un campo que no está en la ROM.</b> Dieciocho hoyos escritos con "
+     "<code>tools/campo.py</code> en el formato del propio cartucho: calle de "
+     "arena, un lago que cambia de lado, y una barra de agua arriba de tantas "
+     "casillas como el número de hoyo. Están dibujados con el <b>mismo</b> "
+     "intérprete que dibuja los de la ROM —si el formato estuviera mal "
+     "entendido, aquí saldría ruido—",
+     "<b>A course that is not in the ROM.</b> Eighteen holes written by "
+     "<code>tools/campo.py</code> in the cartridge's own format: a sand "
+     "fairway, a lake that swaps sides, and a bar of water at the top as many "
+     "cells long as the hole number. They are drawn with the <b>same</b> "
+     "interpreter that draws the ROM's — if the format were misunderstood, "
+     "this would come out as noise"),
+    ("call_golf.png",
+     "Y el cartucho lo juega. Arrancado con la tecla pulsada, el campo puesto "
+     "en 0xC000 y <code>CALL GOLF</code> tecleado en el BASIC: la exhibición "
+     "dibuja el hoyo 2 <b>generado</b> —480 de 480 celdas— y el marcador lee "
+     "su <b>PAR 4</b> y sus <b>302 m</b>, que no son los 168 m par 3 de la "
+     "ROM. Capturado de openMSX por <code>tools/omsx_call_golf.tcl</code>",
+     "And the cartridge plays it. Booted with the key held, the course dropped "
+     "at 0xC000 and <code>CALL GOLF</code> typed at the BASIC prompt: the "
+     "attract mode draws the <b>generated</b> hole 2 — 480 of 480 cells — and "
+     "the scoreboard reads its <b>PAR 4</b> and <b>302 m</b>, which are not "
+     "the ROM's 168 m par 3. Captured from openMSX by "
+     "<code>tools/omsx_call_golf.tcl</code>"),
     ("hoyos.png",
      "<b>Los dieciocho hoyos del campo</b>, dibujados uno a uno con el mismo "
      "intérprete de guiones que corre el Z80, siguiendo los punteros de "

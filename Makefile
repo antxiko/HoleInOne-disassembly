@@ -88,6 +88,9 @@ imagenes: $(ROM)
 # make_web.py, que declara las cifras medidas de ESTE cartucho.
 web: $(ROM)
 	@test -f tools/graficos.py && python3 tools/graficos.py $(ROM) $(ORG) docs/imagenes || echo '  (aun no hay graficos.py)'
+	@mkdir -p work/campo
+	python3 tools/campo.py $(ROM) $(ORG) work/campo/prueba.bin 0xC000 \
+	        docs/imagenes/campo_propio.png
 	python3 tools/md2html.py docs en
 	python3 tools/md2html.py docs/es es
 	python3 tools/make_web.py docs/imagenes docs/index.html en

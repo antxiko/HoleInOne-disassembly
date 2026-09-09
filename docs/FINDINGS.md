@@ -37,6 +37,63 @@ That number was right and the reading was backwards: it compared the *bottom* of
 hole *n* against the *top* of hole *n*+1, which is the stack upside down. The
 issue had said "bottom to top" plainly enough.
 
+## CALL GOLF loads a course that is not in the ROM
+
+The AB header at 0x8000 declares INIT at 0x8028 *and* STATEMENT at 0x8010, and
+[theNestruo](https://github.com/theNestruo) explained in issue #2 what the
+second one is for: boot with a key held so the game does not start, `BLOAD"CAS:"`
+a different course into RAM, and `CALL GOLF` to play that one instead of the
+cartridge's. He is right, and the listing says exactly why.
+
+`init` (0x8028) does three things in order: it reads keyboard row 7 through
+SNSMAT and `ret z` if bit 2 is down; it writes 0x9C33 into **(0xE000)** — the
+eighteen-hole pointer table in ROM — and 0x99DD into (0xE002); and only then
+does it set up the machine from 0x8041.
+
+`statement` (0x8010) compares the unrecognised BASIC statement against the four
+bytes "GOLF" at 0x8024. On a match it does `jr $+33`, which lands on **0x8041**
+— past the key check *and* past both pointer writes. And `hoyo_normal` (0x9871)
+reads the hole table from **(0xE000)**, never from 0x9C33 directly. So whatever
+address is in (0xE000) when CALL GOLF runs is the course that gets played.
+
+Nothing in `init`'s setup touches it: it clears 0xE005–0xE01E and puts the stack
+at 0xF300, so 0xE000–0xE004 survive.
+
+### Proven by writing a course and playing it
+
+`tools/campo.py` writes eighteen holes in the cartridge's own format — a
+straight sand fairway, a lake that swaps sides, and a bar of water on row 1 that
+is exactly as many cells long as the hole number, so it cannot be mistaken for
+the ROM course. `tools/omsx_call_golf.tcl` then does the whole sequence in
+openMSX: boot with row 7 bit 2 held, drop the 1,229 bytes at 0xC000 (which is
+what the BLOAD would do), point (0xE000) there, and type CALL GOLF.
+
+| | |
+|---|---|
+| (0xE000) after booting with the key held | 0xFFFF — the cartridge never ran |
+| (0xE000) after CALL GOLF | **0xC000** — the pointer survived |
+| screen against the generated holes | **480 / 480 cells**, holes 1, 2, 3 and 4 |
+| the same screen against the ROM course | 261 / 480 at best (that is the grass) |
+
+The scoreboard reads them too: the attract mode shows HOLE 2, PAR 4, 302 m,
+which are the par and the length written into the generated hole 2 and are not
+the ROM's 168 m par 3.
+
+### The format
+
+    table       eighteen 2-byte pointers, in playing order
+    each hole   three header bytes, the script, a 0x21, three ASCII digits
+
+The three header bytes are the hole's **materials**. In the script a `0x3n`,
+`0x4n` or `0x5n` byte repeats the first, second or third of them *n*+1 times;
+any other byte is a literal cell — which is why a literal cell can never be in
+0x30..0x5F. Three literals mark places: 0xE9 is the flag, and 0xD9, 0xDD and
+0xE3 are the tee, which also state the par. 480 cells, twenty per row.
+
+The generated course is re-read with the same interpreter that reads the ROM's,
+and all eighteen come back with their 480 cells intact — which is the check that
+the format is understood rather than merely described.
+
 ## A hole's header is its palette
 
 Every map starts with three bytes the cartridge copies to 0xE451. In the script,

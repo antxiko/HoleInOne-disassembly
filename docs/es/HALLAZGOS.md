@@ -36,6 +36,66 @@ correcto y la lectura estaba del revés: comparaba la fila de *abajo* del hoyo
 *n* contra la de *arriba* del *n*+1, que es la pila boca abajo. El issue decía
 "de abajo arriba" con todas las letras.
 
+## CALL GOLF carga un campo que no está en la ROM
+
+La cabecera AB de 0x8000 declara INIT en 0x8028 *y* STATEMENT en 0x8010, y
+[theNestruo](https://github.com/theNestruo) explicó en el issue #2 para qué
+sirve el segundo: arrancar con una tecla pulsada para que el juego no empiece,
+`BLOAD"CAS:"` un campo distinto en RAM, y `CALL GOLF` para jugar ése en vez del
+del cartucho. Tiene razón, y el listado dice exactamente por qué.
+
+`init` (0x8028) hace tres cosas en este orden: lee la fila 7 del teclado por
+SNSMAT y hace `ret z` si el bit 2 está pulsado; escribe 0x9C33 en **(0xE000)**
+—la tabla de punteros de los dieciocho hoyos de la ROM— y 0x99DD en (0xE002); y
+sólo entonces monta la máquina, desde 0x8041.
+
+`statement` (0x8010) compara la sentencia BASIC no reconocida contra los cuatro
+bytes "GOLF" de 0x8024. Si coinciden hace `jr $+33`, que cae en **0x8041**:
+detrás del chequeo de tecla *y* detrás de las dos escrituras de punteros. Y
+`hoyo_normal` (0x9871) lee la tabla de hoyos de **(0xE000)**, nunca de 0x9C33
+directamente. Así que el campo que se juega es el que esté apuntado en (0xE000)
+cuando corre CALL GOLF.
+
+Y el montaje de `init` no lo toca: borra de 0xE005 a 0xE01E y pone la pila en
+0xF300, así que 0xE000–0xE004 sobreviven.
+
+### Probado escribiendo un campo y jugándolo
+
+`tools/campo.py` escribe dieciocho hoyos en el formato del propio cartucho: una
+calle de arena recta, un lago que cambia de lado y una barra de agua en la fila
+1 de exactamente tantas casillas como el número de hoyo, para que no se pueda
+confundir con el campo de la ROM. `tools/omsx_call_golf.tcl` hace luego la
+secuencia entera en openMSX: arrancar con la fila 7 bit 2 pulsada, dejar los
+1.229 bytes en 0xC000 —que es lo que haría el BLOAD—, apuntar ahí (0xE000) y
+teclear CALL GOLF.
+
+| | |
+|---|---|
+| (0xE000) tras arrancar con la tecla pulsada | 0xFFFF — el cartucho no llegó a correr |
+| (0xE000) tras CALL GOLF | **0xC000** — el puntero sobrevive |
+| la pantalla contra los hoyos generados | **480 / 480 celdas**, hoyos 1, 2, 3 y 4 |
+| esa misma pantalla contra el campo de la ROM | 261 / 480 como mucho (eso es el césped) |
+
+Y el marcador también los lee: la exhibición enseña HOLE 2, PAR 4, 302 m, que
+son el par y la longitud escritos en el hoyo 2 generado, y no los 168 m par 3
+de la ROM.
+
+### El formato
+
+    tabla       dieciocho punteros de dos bytes, en orden de juego
+    cada hoyo   tres bytes de cabecera, el guión, un 0x21 y tres dígitos ASCII
+
+Los tres bytes de cabecera son los **materiales** del hoyo. En el guión, un byte
+`0x3n`, `0x4n` o `0x5n` repite *n*+1 veces el primero, el segundo o el tercero;
+cualquier otro byte es una celda literal —y por eso una celda literal no puede
+valer entre 0x30 y 0x5F—. Tres literales marcan sitio: 0xE9 es la bandera, y
+0xD9, 0xDD y 0xE3 son el tee, que además dicen el par. Son 480 celdas, veinte
+por fila.
+
+El campo generado se relee con el mismo intérprete que lee el de la ROM, y los
+dieciocho vuelven con sus 480 celdas intactas: ésa es la comprobación de que el
+formato está entendido y no sólo descrito.
+
 ## La cabecera del hoyo es su paleta
 
 Cada mapa empieza con tres bytes que el cartucho copia a 0xE451. En el guión,
