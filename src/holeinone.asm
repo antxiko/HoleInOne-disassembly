@@ -57,10 +57,10 @@ DATA_texto_golf:
 
 
 init:		; Punto de entrada que llama la BIOS tras la cabecera AB
-	ld a,007h		;8028   ; fila 7 del teclado por BIOS SNSMAT
+	ld a,007h		;8028   ; fila 7 de la matriz del teclado, por BIOS SNSMAT
 	call 00141h		;802a   ; BIOS SNSMAT - Returns the value of the specified line from the keyboard matrix
-	and 004h		;802d
-	ret z			;802f   ; si esa tecla esta pulsada, sale sin inicializar nada
+	and 004h		;802d   ; el bit 2 de esa fila es la tecla ESC
+	ret z			;802f   ; con ESC pulsada devuelve el control sin montar nada, y la maquina arranca en BASIC con el cartucho puesto: asi es como se carga la cara B de la cinta Extension Course
 	ld hl,09c33h		;8030   ; dos punteros a datos por hoyo: 0x9C33 (18 hoyos) y 0x99DD
 	ld (0e000h),hl		;8033
 	ld hl,099ddh		;8036

@@ -163,7 +163,7 @@ al norte.
 Los tres campos apilados en la tira que forman, con el hoyo 1 abajo:
 [SOUTH](../imagenes/cinta_south_tira.png) &middot; [WEST](../imagenes/cinta_west_tira.png) &middot; [NORTH](../imagenes/cinta_north_tira.png)
 
-### Las dos caras
+### Las dos caras, y cómo se carga cada una
 
 Los seis ficheros de campo son **idénticos entre la cara A y la cara B**, byte a
 byte. Sólo cambia CONST, y sólo en **dos bytes** de relleno detrás de su último
@@ -171,12 +171,49 @@ byte. Sólo cambia CONST, y sólo en **dos bytes** de relleno detrás de su últ
 orden: la cara A pone CONST delante, para `BLOAD"CAS:",R`; la B pone delante los
 programas BASIC, para `RUN"CAS:"`.
 
-CONST no es un campo: son 12 KB de programa que se cargan sobre 0x8000, que es
-donde iría el cartucho. Comparte 2.803 bytes con la ROM en once tiras, y la más
-larga son **2.123 bytes** que son la tabla de patrones del cartucho (0xB324),
-reubicada. Así que todo apunta a que es el motor del juego para una máquina sin
-el cartucho puesto. Eso está medido; lo que **no** se cierra aquí es si funciona
-por su cuenta, que pediría ejecutarlo.
+Y ese orden es la diferencia de uso, porque la cara B necesita BASIC y la A no:
+
+- **cara A**, con el cartucho puesto y el juego ya cargado;
+- **cara B**, arrancando la máquina con el cartucho puesto **y la tecla ESC
+  pulsada**, que deja el MSX en BASIC; desde ahí se carga la cinta.
+
+Lo de ESC no es una costumbre del MSX: **lo hace el propio cartucho**, y son las
+tres primeras instrucciones de `init`.
+
+    ld a,007h        ; 8028   fila 7 de la matriz del teclado
+    call 00141h      ; 802a   BIOS SNSMAT
+    and 004h         ; 802d   el bit 2 de esa fila es ESC
+    ret z            ; 802f   pulsada: devuelve el control sin montar nada
+
+Con ESC pulsada el cartucho no monta la pantalla ni engancha la interrupción:
+devuelve el control a la BIOS y la máquina termina de arrancar en BASIC, con
+`CALL GOLF` ya registrado. Que es justo lo que piden los tres programas de la
+cinta.
+
+### CONST es el editor de campos
+
+CONST no es un campo, y tampoco es -como decía antes esta página- el motor del
+juego para una máquina sin cartucho: esa lectura se cae sola en cuanto se sabe
+que las dos caras se cargan **con el cartucho puesto**. Lo que es se lee en los
+textos que lleva dentro:
+
+    SETCHR   SET=UP   MOVE   SWAP   CLEAR   SCROLL: OFF/ON
+    SAVE1    SAVE18   LOAD   FILES  DEVICE  DEV:
+    NAME:    SAVING   LOADING   SURE>>   OK =Y=
+    GREEN OR TEE NOT FOUND>
+    Directory of Drive     Too Many Disks !!!     Verify Error !?
+
+Un editor: se colocan tees y greens (y protesta si falta alguno), se mueve y se
+limpia, se pone nombre y se graba -un hoyo o los dieciocho- en cinta o en disco.
+Lo que produce es un fichero de campo del formato de SDATA/WDATA/NDATA, y por
+eso los tres campos de la cinta se leen con el intérprete del cartucho.
+
+Comparte 2.803 bytes con la ROM del 84 en once tiras, la mayor de **2.123
+bytes** (la tabla de patrones de 0xB324, reubicada). Y comparte otros **3.050
+bytes en 24 tiras** con *Hole in One Professional* (HAL, 1986), incluida la
+tabla de palos y la hoja de sprites: el cartucho del 86 trae de fábrica un modo
+`GAME >>CONSTRUCTION` y un campo `COURSE >>USER`, o sea el editor de esta cinta
+metido dentro.
 
 ## La cabecera del hoyo es su paleta
 

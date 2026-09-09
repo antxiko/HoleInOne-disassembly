@@ -158,7 +158,7 @@ Four courses, four continuous maps, hole 1 south and hole 18 north in every one.
 The three courses stacked into the strips they form, hole 1 at the bottom:
 [SOUTH](imagenes/cinta_south_tira.png) &middot; [WEST](imagenes/cinta_west_tira.png) &middot; [NORTH](imagenes/cinta_north_tira.png)
 
-### The two sides
+### The two sides, and how each one is loaded
 
 The six course files are **identical between side A and side B**, byte for byte.
 Only CONST differs, and only in **two bytes** of padding after its last `ret`
@@ -166,12 +166,51 @@ Only CONST differs, and only in **two bytes** of padding after its last `ret`
 A puts CONST first, for `BLOAD"CAS:",R`; side B puts the BASIC programs first,
 for `RUN"CAS:"`.
 
-CONST itself is not a course — it is 12 KB of program that loads over 0x8000,
-where the cartridge would be. It shares 2,803 bytes with the ROM in eleven runs,
-the longest being **2,123 bytes** that are the cartridge's pattern table
-(0xB324), relocated. So it appears to be the game's engine for a machine with no
-cartridge in it. That much is measured; what is *not* settled here is whether it
-plays on its own, which would need running it.
+That order is the difference in use, because side B needs BASIC and side A does
+not:
+
+- **side A**, with the cartridge in and the game already loaded;
+- **side B**, by booting the machine with the cartridge in **and the ESC key
+  held down**, which leaves the MSX in BASIC; the tape is loaded from there.
+
+The ESC trick is not an MSX convention: **the cartridge itself does it**, in the
+first three instructions of `init`.
+
+    ld a,007h        ; 8028   row 7 of the keyboard matrix
+    call 00141h      ; 802a   BIOS SNSMAT
+    and 004h         ; 802d   bit 2 of that row is ESC
+    ret z            ; 802f   held down: returns without setting anything up
+
+With ESC held the cartridge sets up neither the screen nor the interrupt hook:
+it hands control back to the BIOS and the machine finishes booting into BASIC,
+with `CALL GOLF` already registered. Which is exactly what the tape's three
+BASIC programs ask for.
+
+### CONST is the course editor
+
+CONST is not a course, and it is not — as this page used to say — the game's
+engine for a machine with no cartridge: that reading collapses once you know
+both sides are loaded **with the cartridge in**. What it actually is can be read
+off the strings inside it:
+
+    SETCHR   SET=UP   MOVE   SWAP   CLEAR   SCROLL: OFF/ON
+    SAVE1    SAVE18   LOAD   FILES  DEVICE  DEV:
+    NAME:    SAVING   LOADING   SURE>>   OK =Y=
+    GREEN OR TEE NOT FOUND>
+    Directory of Drive     Too Many Disks !!!     Verify Error !?
+
+An editor: you place tees and greens (and it complains if one is missing), move
+and clear, give the thing a name and save it — one hole or all eighteen — to
+tape or disk. What it produces is a course file in the SDATA/WDATA/NDATA format,
+which is why the tape's three courses read back with the cartridge's own
+interpreter.
+
+It shares 2,803 bytes with the 1984 ROM in eleven runs, the longest being
+**2,123 bytes** (the pattern table at 0xB324, relocated). And it shares another
+**3,050 bytes in 24 runs** with *Hole in One Professional* (HAL, 1986),
+including the club table and the sprite sheet: the 1986 cartridge ships a
+`GAME >>CONSTRUCTION` mode and a `COURSE >>USER` slot, which is this tape's
+editor built in.
 
 ## A hole's header is its palette
 

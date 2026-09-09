@@ -130,9 +130,25 @@ pop hl / pop af / ret</code></pre>
 <table><tr><th>campo</th><th>fila compartida</th><th>filas pegadas dentro de un hoyo</th><th>junturas sobre la base</th></tr><tr><td>cartucho</td><td>70,9 %</td><td>41,6 %</td><td>17 de 17</td></tr><tr><td>SOUTH</td><td>72,6 %</td><td>38,9 %</td><td>17 de 17</td></tr><tr><td>WEST</td><td>70,0 %</td><td>37,8 %</td><td>17 de 17</td></tr><tr><td>NORTH</td><td>73,5 %</td><td>38,6 %</td><td>17 de 17</td></tr></table>
 <p>Cuatro campos, cuatro mapas continuos, y en los cuatro el hoyo 1 al sur y el 18 al norte.</p>
 <p>Los tres campos apilados en la tira que forman, con el hoyo 1 abajo: <a href="../imagenes/cinta_south_tira.png">SOUTH</a> &amp;middot; <a href="../imagenes/cinta_west_tira.png">WEST</a> &amp;middot; <a href="../imagenes/cinta_north_tira.png">NORTH</a></p>
-<h3 id="las-dos-caras">Las dos caras</h3>
+<h3 id="las-dos-caras-y-como-se-carga-cada-una">Las dos caras, y cómo se carga cada una</h3>
 <p>Los seis ficheros de campo son <b>idénticos entre la cara A y la cara B</b>, byte a byte. Sólo cambia CONST, y sólo en <b>dos bytes</b> de relleno detrás de su último <code>ret</code> (0xAFD0–0xAFD1: 0xFF en la cara A, 0x00 en la B). Lo que cambia es el orden: la cara A pone CONST delante, para <code>BLOAD&quot;CAS:&quot;,R</code>; la B pone delante los programas BASIC, para <code>RUN&quot;CAS:&quot;</code>.</p>
-<p>CONST no es un campo: son 12 KB de programa que se cargan sobre 0x8000, que es donde iría el cartucho. Comparte 2.803 bytes con la ROM en once tiras, y la más larga son <b>2.123 bytes</b> que son la tabla de patrones del cartucho (0xB324), reubicada. Así que todo apunta a que es el motor del juego para una máquina sin el cartucho puesto. Eso está medido; lo que <b>no</b> se cierra aquí es si funciona por su cuenta, que pediría ejecutarlo.</p>
+<p>Y ese orden es la diferencia de uso, porque la cara B necesita BASIC y la A no:</p>
+<ul><li><b>cara A</b>, con el cartucho puesto y el juego ya cargado;</li><li><b>cara B</b>, arrancando la máquina con el cartucho puesto <b>y la tecla ESC pulsada</b>, que deja el MSX en BASIC; desde ahí se carga la cinta.</li></ul>
+<p>Lo de ESC no es una costumbre del MSX: <b>lo hace el propio cartucho</b>, y son las tres primeras instrucciones de <code>init</code>.</p>
+<pre><code>ld a,007h        ; 8028   fila 7 de la matriz del teclado
+call 00141h      ; 802a   BIOS SNSMAT
+and 004h         ; 802d   el bit 2 de esa fila es ESC
+ret z            ; 802f   pulsada: devuelve el control sin montar nada</code></pre>
+<p>Con ESC pulsada el cartucho no monta la pantalla ni engancha la interrupción: devuelve el control a la BIOS y la máquina termina de arrancar en BASIC, con <code>CALL GOLF</code> ya registrado. Que es justo lo que piden los tres programas de la cinta.</p>
+<h3 id="const-es-el-editor-de-campos">CONST es el editor de campos</h3>
+<p>CONST no es un campo, y tampoco es -como decía antes esta página- el motor del juego para una máquina sin cartucho: esa lectura se cae sola en cuanto se sabe que las dos caras se cargan <b>con el cartucho puesto</b>. Lo que es se lee en los textos que lleva dentro:</p>
+<pre><code>SETCHR   SET=UP   MOVE   SWAP   CLEAR   SCROLL: OFF/ON
+SAVE1    SAVE18   LOAD   FILES  DEVICE  DEV:
+NAME:    SAVING   LOADING   SURE&gt;&gt;   OK =Y=
+GREEN OR TEE NOT FOUND&gt;
+Directory of Drive     Too Many Disks !!!     Verify Error !?</code></pre>
+<p>Un editor: se colocan tees y greens (y protesta si falta alguno), se mueve y se limpia, se pone nombre y se graba -un hoyo o los dieciocho- en cinta o en disco. Lo que produce es un fichero de campo del formato de SDATA/WDATA/NDATA, y por eso los tres campos de la cinta se leen con el intérprete del cartucho.</p>
+<p>Comparte 2.803 bytes con la ROM del 84 en once tiras, la mayor de <b>2.123 bytes</b> (la tabla de patrones de 0xB324, reubicada). Y comparte otros <b>3.050 bytes en 24 tiras</b> con <em>Hole in One Professional</em> (HAL, 1986), incluida la tabla de palos y la hoja de sprites: el cartucho del 86 trae de fábrica un modo <code>GAME &gt;&gt;CONSTRUCTION</code> y un campo <code>COURSE &gt;&gt;USER</code>, o sea el editor de esta cinta metido dentro.</p>
 <h2 id="la-cabecera-del-hoyo-es-su-paleta">La cabecera del hoyo es su paleta</h2>
 <p>Cada mapa empieza con tres bytes que el cartucho copia a 0xE451. En el guión, un byte <code>0x3n</code>, <code>0x4n</code> o <code>0x5n</code> repite <em>n</em>+1 veces uno de esos tres.</p>
 <p>Lo que engancha las dos cosas es una cuenta de tres: el índice sale del nibble alto del opcode, y la tabla de la que se lee empieza en <b>0xE44E</b>, tres bytes antes de la cabecera. Así que el 3, el 4 y el 5 caen justo encima de ella. No hay tabla de paleta por ningún lado; hay un desplazamiento que hace que la cabecera del hoyo <em>sea</em> la paleta.</p>

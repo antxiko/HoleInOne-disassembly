@@ -130,9 +130,25 @@ pop hl / pop af / ret</code></pre>
 <table><tr><th>course</th><th>shared row</th><th>adjacent rows within a hole</th><th>joins above baseline</th></tr><tr><td>ROM cartridge</td><td>70.9 %</td><td>41.6 %</td><td>17 of 17</td></tr><tr><td>SOUTH</td><td>72.6 %</td><td>38.9 %</td><td>17 of 17</td></tr><tr><td>WEST</td><td>70.0 %</td><td>37.8 %</td><td>17 of 17</td></tr><tr><td>NORTH</td><td>73.5 %</td><td>38.6 %</td><td>17 of 17</td></tr></table>
 <p>Four courses, four continuous maps, hole 1 south and hole 18 north in every one.</p>
 <p>The three courses stacked into the strips they form, hole 1 at the bottom: <a href="imagenes/cinta_south_tira.png">SOUTH</a> &amp;middot; <a href="imagenes/cinta_west_tira.png">WEST</a> &amp;middot; <a href="imagenes/cinta_north_tira.png">NORTH</a></p>
-<h3 id="the-two-sides">The two sides</h3>
+<h3 id="the-two-sides-and-how-each-one-is-loaded">The two sides, and how each one is loaded</h3>
 <p>The six course files are <b>identical between side A and side B</b>, byte for byte. Only CONST differs, and only in <b>two bytes</b> of padding after its last <code>ret</code> (0xAFD0–0xAFD1: 0xFF on side A, 0x00 on side B). What changes is the order: side A puts CONST first, for <code>BLOAD&quot;CAS:&quot;,R</code>; side B puts the BASIC programs first, for <code>RUN&quot;CAS:&quot;</code>.</p>
-<p>CONST itself is not a course — it is 12 KB of program that loads over 0x8000, where the cartridge would be. It shares 2,803 bytes with the ROM in eleven runs, the longest being <b>2,123 bytes</b> that are the cartridge&#x27;s pattern table (0xB324), relocated. So it appears to be the game&#x27;s engine for a machine with no cartridge in it. That much is measured; what is <em>not</em> settled here is whether it plays on its own, which would need running it.</p>
+<p>That order is the difference in use, because side B needs BASIC and side A does not:</p>
+<ul><li><b>side A</b>, with the cartridge in and the game already loaded;</li><li><b>side B</b>, by booting the machine with the cartridge in <b>and the ESC key held down</b>, which leaves the MSX in BASIC; the tape is loaded from there.</li></ul>
+<p>The ESC trick is not an MSX convention: <b>the cartridge itself does it</b>, in the first three instructions of <code>init</code>.</p>
+<pre><code>ld a,007h        ; 8028   row 7 of the keyboard matrix
+call 00141h      ; 802a   BIOS SNSMAT
+and 004h         ; 802d   bit 2 of that row is ESC
+ret z            ; 802f   held down: returns without setting anything up</code></pre>
+<p>With ESC held the cartridge sets up neither the screen nor the interrupt hook: it hands control back to the BIOS and the machine finishes booting into BASIC, with <code>CALL GOLF</code> already registered. Which is exactly what the tape&#x27;s three BASIC programs ask for.</p>
+<h3 id="const-is-the-course-editor">CONST is the course editor</h3>
+<p>CONST is not a course, and it is not — as this page used to say — the game&#x27;s engine for a machine with no cartridge: that reading collapses once you know both sides are loaded <b>with the cartridge in</b>. What it actually is can be read off the strings inside it:</p>
+<pre><code>SETCHR   SET=UP   MOVE   SWAP   CLEAR   SCROLL: OFF/ON
+SAVE1    SAVE18   LOAD   FILES  DEVICE  DEV:
+NAME:    SAVING   LOADING   SURE&gt;&gt;   OK =Y=
+GREEN OR TEE NOT FOUND&gt;
+Directory of Drive     Too Many Disks !!!     Verify Error !?</code></pre>
+<p>An editor: you place tees and greens (and it complains if one is missing), move and clear, give the thing a name and save it — one hole or all eighteen — to tape or disk. What it produces is a course file in the SDATA/WDATA/NDATA format, which is why the tape&#x27;s three courses read back with the cartridge&#x27;s own interpreter.</p>
+<p>It shares 2,803 bytes with the 1984 ROM in eleven runs, the longest being <b>2,123 bytes</b> (the pattern table at 0xB324, relocated). And it shares another <b>3,050 bytes in 24 runs</b> with <em>Hole in One Professional</em> (HAL, 1986), including the club table and the sprite sheet: the 1986 cartridge ships a <code>GAME &gt;&gt;CONSTRUCTION</code> mode and a <code>COURSE &gt;&gt;USER</code> slot, which is this tape&#x27;s editor built in.</p>
 <h2 id="a-hole-s-header-is-its-palette">A hole&#x27;s header is its palette</h2>
 <p>Every map starts with three bytes the cartridge copies to 0xE451. In the script, a <code>0x3n</code>, <code>0x4n</code> or <code>0x5n</code> byte repeats one of those three <em>n</em>+1 times.</p>
 <p>What links the two is an offset of three: the index comes from the opcode&#x27;s high nibble, and the table it reads from starts at <b>0xE44E</b>, three bytes before the header. So 3, 4 and 5 land right on it. There is no palette table anywhere; there is an offset that makes the hole&#x27;s header <em>be</em> the palette.</p>

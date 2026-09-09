@@ -35,7 +35,7 @@ describe, so they survive a re-trace. What the `.notes` holds:
 | | |
 |---|---|
 | named labels | 360 |
-| anchored comments | 1234 |
+| anchored comments | 1235 |
 | explained data ranges | 57 |
 
 And the site's pictures are not captures: Python paints them by running the same

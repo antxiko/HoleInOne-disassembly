@@ -337,8 +337,9 @@ C 0x8010 compara los 4 bytes de (0xFD89) contra "GOLF" (0x8024)
 C 0x801a si no coincide, corta con acarreo puesto (no reconocido)
 C 0x8020 si coincide, salta a mitad de init sin repetir el chequeo de tecla
 
-C 0x8028 fila 7 del teclado por BIOS SNSMAT
-C 0x802f si esa tecla esta pulsada, sale sin inicializar nada
+C 0x8028 fila 7 de la matriz del teclado, por BIOS SNSMAT
+C 0x802d el bit 2 de esa fila es la tecla ESC
+C 0x802f con ESC pulsada devuelve el control sin montar nada, y la maquina arranca en BASIC con el cartucho puesto: asi es como se carga la cara B de la cinta Extension Course
 C 0x8030 dos punteros a datos por hoyo: 0x9C33 (18 hoyos) y 0x99DD
 C 0x803e bandera de arranque en curso
 C 0x8041 pila justo debajo de la RAM que se va a limpiar

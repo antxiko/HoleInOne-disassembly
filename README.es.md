@@ -36,7 +36,7 @@ asi que sobreviven a un retrazado. Lo que hay en el `.notes`:
 | | |
 |---|---|
 | etiquetas con nombre | 360 |
-| comentarios anclados | 1234 |
+| comentarios anclados | 1235 |
 | rangos de datos con explicación | 57 |
 
 Y las imagenes de la web no son capturas: las pinta Python ejecutando los mismos
