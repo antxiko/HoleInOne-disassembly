@@ -412,7 +412,7 @@ def _iguales(a, b):
     return sum(1 for x, y in zip(a, b) if x == y) / 20.0
 
 
-def encaje_de_las_junturas(rom):
+def encaje_de_las_junturas(rom, tabla=TABLA_HOYOS):
     """Mide el encaje de los bordes en los dos sentidos, con sus controles.
 
     Los cuatro numeros van en tanto por uno de casillas iguales:
@@ -426,7 +426,7 @@ def encaje_de_las_junturas(rom):
                  filas cualesquiera que estan pegadas, no prueba nada
       lejanas    dos filas del mismo hoyo que no se tocan
     """
-    rej = [hoyo(rom, i)["rejilla"] for i in range(18)]
+    rej = [hoyo(rom, i, tabla=tabla)["rejilla"] for i in range(18)]
     junt = [_iguales(_fila(rej[i], 0), _fila(rej[i + 1], 23))
             for i in range(17)]
     inv = [_iguales(_fila(rej[i], 23), _fila(rej[i + 1], 0))
@@ -443,7 +443,7 @@ def encaje_de_las_junturas(rom):
                 lejanas=m(lej), por_pareja=junt)
 
 
-def tira_del_campo(rom):
+def tira_del_campo(rom, tabla=TABLA_HOYOS):
     """Apila los dieciocho hoyos y devuelve (celdas, tercios), las dos de
     ALTO_TIRA x 20.
 
@@ -455,7 +455,7 @@ def tira_del_campo(rom):
     celdas = [[0] * 20 for _ in range(ALTO_TIRA)]
     tercios = [[0] * 20 for _ in range(ALTO_TIRA)]
     for i in range(17, -1, -1):
-        rej = hoyo(rom, i)["rejilla"]
+        rej = hoyo(rom, i, tabla=tabla)["rejilla"]
         arriba = ALTO_TIRA - 24 - i * (24 - SOLAPE)
         for f in range(24):
             for c in range(20):
@@ -476,7 +476,8 @@ def _numero(v, px, W, cx, cy, n, esc, ancho=2):
               ord(c), esc)
 
 
-def campo_entero(rom, v, fn, trozos=6, esc=1, margen=8, franja=2):
+def campo_entero(rom, v, fn, trozos=6, esc=1, margen=8, franja=2,
+                 tabla=TABLA_HOYOS):
     """La tira de 20 x 415 casillas, cortada en columnas para poder mirarla.
 
     Entera mide una casilla de ancho por veinte de alto, asi que se parte en
@@ -485,7 +486,7 @@ def campo_entero(rom, v, fn, trozos=6, esc=1, margen=8, franja=2):
     columna REPITE la fila con la que empieza la siguiente, que es justo la
     fila que los dos hoyos comparten.
     """
-    celdas, tercios = tira_del_campo(rom)
+    celdas, tercios = tira_del_campo(rom, tabla)
     por_trozo = 18 // trozos
     alto = 24 + (por_trozo - 1) * (24 - SOLAPE)
     anchoc = (franja + 20) * 8 * esc
@@ -510,12 +511,12 @@ def campo_entero(rom, v, fn, trozos=6, esc=1, margen=8, franja=2):
 
 
 def junturas_de_cerca(rom, v, fn, cuales=(0, 5, 10, 16), radio=5, esc=2,
-                      margen=8):
+                      margen=8, tabla=TABLA_HOYOS):
     """Cuatro junturas de cerca, para que se vea que el decorado cruza.
 
     `cuales` son indices de pareja: 0 es la juntura entre el hoyo 1 y el 2.
     """
-    celdas, tercios = tira_del_campo(rom)
+    celdas, tercios = tira_del_campo(rom, tabla)
     alto = 2 * radio + 1
     anchoc = 20 * 8 * esc
     W = len(cuales) * (anchoc + margen) + margen

@@ -94,6 +94,85 @@ The generated course is re-read with the same interpreter that reads the ROM's,
 and all eighteen come back with their 480 cells intact — which is the check that
 the format is understood rather than merely described.
 
+## The tape: three more courses, and HAL's own instructions
+
+*Hole In One Extension Course* (HAL Laboratory, 1985) is a two-sided tape that
+holds **three more eighteen-hole courses** for this cartridge. It is what the
+second half of issue #2 asked about, and it turns the CALL GOLF mechanism from a
+deduction into something written down by the people who made it.
+
+Each side carries seven files:
+
+| file | type | loads at |
+|---|---|---|
+| CONST | binary | 0x8000–0xAFFF, runs at 0x8000 |
+| SOUTH / WEST / NORTH | ASCII BASIC | three lines each |
+| SDATA / WDATA / NDATA | binary | 0xC050–0xD6FF, runs at 0xC050 |
+
+And the BASIC programs are the whole procedure, in HAL's own words:
+
+    10 'SOUTH
+    20 BLOAD"CAS:SDATA",R
+    30 CALL GOLF
+
+The `,R` runs the code the course file starts with, at 0xC050, and that code
+does exactly what `init` does in the ROM — only pointing at RAM:
+
+    push af / push hl
+    ld hl,0c066h / ld (0e000h),hl     the eighteen-hole table
+    ld hl,0c08ah / ld (0e002h),hl     the greens table
+    ld a,001h    / ld (0e004h),a
+    pop hl / pop af / ret
+
+Then `CALL GOLF` enters at 0x8041, past the two writes that would have pointed
+0xE000 back at the ROM. That is the mechanism, and the tape is the manual.
+
+### The three courses
+
+They are read with the same interpreter that reads the cartridge's, and the same
+tiles draw them — because it is the same format, byte for byte:
+
+| course | par | length |
+|---|---|---|
+| SOUTH | 72 | 6,147 m |
+| WEST | **73** | 6,540 m |
+| NORTH | 72 | 6,428 m |
+
+WEST is a par 73, which the ROM course never is.
+
+### And all three are one continuous strip too
+
+The stacking theNestruo found in the cartridge's course is not a one-off: it is
+how this studio built all four of them. Measured the same way, with the same
+control:
+
+| course | shared row | adjacent rows within a hole | joins above baseline |
+|---|---|---|---|
+| ROM cartridge | 70.9 % | 41.6 % | 17 of 17 |
+| SOUTH | 72.6 % | 38.9 % | 17 of 17 |
+| WEST | 70.0 % | 37.8 % | 17 of 17 |
+| NORTH | 73.5 % | 38.6 % | 17 of 17 |
+
+Four courses, four continuous maps, hole 1 south and hole 18 north in every one.
+
+The three courses stacked into the strips they form, hole 1 at the bottom:
+[SOUTH](imagenes/cinta_south_tira.png) &middot; [WEST](imagenes/cinta_west_tira.png) &middot; [NORTH](imagenes/cinta_north_tira.png)
+
+### The two sides
+
+The six course files are **identical between side A and side B**, byte for byte.
+Only CONST differs, and only in **two bytes** of padding after its last `ret`
+(0xAFD0–0xAFD1: 0xFF on side A, 0x00 on side B). What changes is the order: side
+A puts CONST first, for `BLOAD"CAS:",R`; side B puts the BASIC programs first,
+for `RUN"CAS:"`.
+
+CONST itself is not a course — it is 12 KB of program that loads over 0x8000,
+where the cartridge would be. It shares 2,803 bytes with the ROM in eleven runs,
+the longest being **2,123 bytes** that are the cartridge's pattern table
+(0xB324), relocated. So it appears to be the game's engine for a machine with no
+cartridge in it. That much is measured; what is *not* settled here is whether it
+plays on its own, which would need running it.
+
 ## A hole's header is its palette
 
 Every map starts with three bytes the cartridge copies to 0xE451. In the script,

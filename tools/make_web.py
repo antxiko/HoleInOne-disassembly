@@ -357,6 +357,43 @@ GALERIA = [
      "side of the row they share. Lake, sand and shoreline carry from one hole "
      "to the next without a jump. The join between holes 6 and 7 is the "
      "weakest of the seventeen and the desert still crosses it whole"),
+    ("cinta_south.png",
+     "<b>SOUTH</b>, el primero de los tres campos de la cinta <i>Hole In One "
+     "Extension Course</i> (HAL, 1985). Par 72 y 6.147 metros, dieciocho hoyos "
+     "que <b>no están en el cartucho</b>: se cargan en RAM desde la cinta y se "
+     "juegan con <code>CALL GOLF</code>. Dibujados con el mismo intérprete y "
+     "los mismos tiles que los del cartucho, porque es el mismo formato",
+     "<b>SOUTH</b>, the first of the three courses on the <i>Hole In One "
+     "Extension Course</i> tape (HAL, 1985). Par 72 and 6,147 metres, eighteen "
+     "holes that are <b>not in the cartridge</b>: they load into RAM from tape "
+     "and are played with <code>CALL GOLF</code>. Drawn with the same "
+     "interpreter and the same tiles as the cartridge's, because it is the "
+     "same format"),
+    ("cinta_south_tira.png",
+     "Y SOUTH también es <b>una sola tira</b>, apilado de sur a norte igual que "
+     "el del cartucho: la costa y el desierto cruzan las junturas sin cortarse. "
+     "Su fila compartida coincide en el <b>72,6 %</b> frente al 38,9 % de dos "
+     "filas pegadas dentro de un mismo hoyo, y las diecisiete junturas superan "
+     "esa base. Es un archipiélago",
+     "And SOUTH is <b>one single strip</b> too, stacked south to north just "
+     "like the cartridge's: the coastline and the desert cross the joins "
+     "uncut. Its shared row matches on <b>72.6 %</b> against 38.9 % for two "
+     "adjacent rows within one hole, and all seventeen joins beat that "
+     "baseline. It is an archipelago"),
+    ("cinta_west.png",
+     "<b>WEST</b>, el segundo de la cinta y el único <b>par 73</b> de los "
+     "cuatro campos: 6.540 metros, el más largo. Trae desiertos con cactus, "
+     "acantilados negros y un hoyo final con gradas",
+     "<b>WEST</b>, the second on the tape and the only <b>par 73</b> of the "
+     "four courses: 6,540 metres, the longest. Cactus deserts, black cliffs "
+     "and a closing hole with a grandstand"),
+    ("cinta_north.png",
+     "<b>NORTH</b>, el tercero: par 72 y 6.428 metros, casi los mismos que el "
+     "campo del cartucho (6.430) y sin embargo dieciocho hoyos distintos. Su "
+     "juntura es la que mejor encaja de los cuatro, un <b>73,5 %</b>",
+     "<b>NORTH</b>, the third: par 72 and 6,428 metres, almost exactly the "
+     "cartridge course's 6,430 and yet eighteen different holes. Its joins fit "
+     "the best of the four, at <b>73.5 %</b>"),
     ("campo_propio.png",
      "<b>Un campo que no está en la ROM.</b> Dieciocho hoyos escritos con "
      "<code>tools/campo.py</code> en el formato del propio cartucho: calle de "

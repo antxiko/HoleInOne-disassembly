@@ -14,6 +14,19 @@ No repository distributes the game. Put your own dump in the root as
 
 `make comprueba` checks it.
 
+## Nor is the tape
+
+The three extra courses come from the *Hole In One Extension Course* tape (HAL,
+1985), which is not distributed either. Put your two sides in the root as
+`extension-course-a.cas` and `extension-course-b.cas`, sha256
+
+    A  14ddc079e3bf4c6acf6fb55d0583ccc271de792fe2cab0ccb88d8bd9fbd0224f
+    B  1e69119111e290d309f16ab6186c32942ead098f32117b94edc8fccf3a46facf
+
+`tests/test_cinta.py` checks them, and `make web` redraws the three courses from
+them. Without the tape those tests fail on purpose: a test that skips checks
+nothing.
+
 ## What each command does
 
     make            traces the flow, builds the listing, reassembles it and runs the tests

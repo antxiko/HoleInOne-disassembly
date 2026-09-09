@@ -8,6 +8,9 @@
 # `make comprueba` verifica el sha256.
 
 ROM      = holeinone.rom
+# La cinta "Hole In One Extension Course" (1985), cara A. No se distribuye, como
+# tampoco el cartucho: si no esta, `make web` sigue y solo avisa.
+CINTA    = extension-course-a.cas
 SHA      = 14311cc241c53b6ebbf3b0d18101405a5584a259ab0fa265391abe2b791b9eab
 SRC      = src
 WORK     = work
@@ -91,6 +94,9 @@ web: $(ROM)
 	@mkdir -p work/campo
 	python3 tools/campo.py $(ROM) $(ORG) work/campo/prueba.bin 0xC000 \
 	        docs/imagenes/campo_propio.png
+	@test -f $(CINTA) \
+	  && python3 tools/campos_de_la_cinta.py $(ROM) $(ORG) $(CINTA) docs/imagenes \
+	  || echo '  (sin $(CINTA): los tres campos de la cinta no se redibujan)'
 	python3 tools/md2html.py docs en
 	python3 tools/md2html.py docs/es es
 	python3 tools/make_web.py docs/imagenes docs/index.html en

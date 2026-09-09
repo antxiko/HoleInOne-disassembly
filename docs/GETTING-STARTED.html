@@ -89,6 +89,11 @@ audio{display:block;width:100%;max-width:640px;margin:.75rem 0 1.5rem}
 <p>No repository distributes the game. Put your own dump in the root as <code>holeinone.rom</code>, 16384 bytes, sha256</p>
 <pre><code>14311cc241c53b6ebbf3b0d18101405a5584a259ab0fa265391abe2b791b9eab</code></pre>
 <p><code>make comprueba</code> checks it.</p>
+<h2 id="nor-is-the-tape">Nor is the tape</h2>
+<p>The three extra courses come from the <em>Hole In One Extension Course</em> tape (HAL, 1985), which is not distributed either. Put your two sides in the root as <code>extension-course-a.cas</code> and <code>extension-course-b.cas</code>, sha256</p>
+<pre><code>A  14ddc079e3bf4c6acf6fb55d0583ccc271de792fe2cab0ccb88d8bd9fbd0224f
+B  1e69119111e290d309f16ab6186c32942ead098f32117b94edc8fccf3a46facf</code></pre>
+<p><code>tests/test_cinta.py</code> checks them, and <code>make web</code> redraws the three courses from them. Without the tape those tests fail on purpose: a test that skips checks nothing.</p>
 <h2 id="what-each-command-does">What each command does</h2>
 <pre><code>make            traces the flow, builds the listing, reassembles it and runs the tests
 make verify     the test that decides: reassembling must give the ROM back

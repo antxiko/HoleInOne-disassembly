@@ -96,6 +96,88 @@ El campo generado se relee con el mismo intérprete que lee el de la ROM, y los
 dieciocho vuelven con sus 480 celdas intactas: ésa es la comprobación de que el
 formato está entendido y no sólo descrito.
 
+## La cinta: tres campos más, y las instrucciones del propio HAL
+
+*Hole In One Extension Course* (HAL Laboratory, 1985) es una cinta de dos caras
+con **tres campos de dieciocho hoyos más** para este cartucho. Es lo que pedía
+la segunda mitad del issue #2, y convierte el mecanismo de CALL GOLF de una
+deducción en algo escrito por quien lo hizo.
+
+Cada cara lleva siete ficheros:
+
+| fichero | tipo | carga en |
+|---|---|---|
+| CONST | binario | 0x8000–0xAFFF, arranca en 0x8000 |
+| SOUTH / WEST / NORTH | BASIC en ASCII | tres líneas cada uno |
+| SDATA / WDATA / NDATA | binario | 0xC050–0xD6FF, arranca en 0xC050 |
+
+Y los programas BASIC son el procedimiento entero, con las palabras de HAL:
+
+    10 'SOUTH
+    20 BLOAD"CAS:SDATA",R
+    30 CALL GOLF
+
+El `,R` ejecuta el código con el que empieza cada fichero de campo, en 0xC050, y
+ese código hace exactamente lo que hace `init` en la ROM, sólo que apuntando a
+RAM:
+
+    push af / push hl
+    ld hl,0c066h / ld (0e000h),hl     la tabla de los dieciocho hoyos
+    ld hl,0c08ah / ld (0e002h),hl     la de los greens
+    ld a,001h    / ld (0e004h),a
+    pop hl / pop af / ret
+
+Y luego `CALL GOLF` entra en 0x8041, detrás de las dos escrituras que habrían
+devuelto 0xE000 al campo de la ROM. Ése es el mecanismo, y la cinta es su
+manual.
+
+### Los tres campos
+
+Se leen con el mismo intérprete que lee el del cartucho, y los pintan los mismos
+tiles, porque es el mismo formato byte a byte:
+
+| campo | par | longitud |
+|---|---|---|
+| SOUTH | 72 | 6.147 m |
+| WEST | **73** | 6.540 m |
+| NORTH | 72 | 6.428 m |
+
+WEST es un par 73, cosa que el campo de la ROM no es nunca.
+
+### Y los tres son también una tira continua
+
+El apilado que encontró theNestruo en el campo del cartucho no es una
+casualidad: es como este estudio construyó los cuatro. Medido igual, y con el
+mismo control:
+
+| campo | fila compartida | filas pegadas dentro de un hoyo | junturas sobre la base |
+|---|---|---|---|
+| cartucho | 70,9 % | 41,6 % | 17 de 17 |
+| SOUTH | 72,6 % | 38,9 % | 17 de 17 |
+| WEST | 70,0 % | 37,8 % | 17 de 17 |
+| NORTH | 73,5 % | 38,6 % | 17 de 17 |
+
+Cuatro campos, cuatro mapas continuos, y en los cuatro el hoyo 1 al sur y el 18
+al norte.
+
+Los tres campos apilados en la tira que forman, con el hoyo 1 abajo:
+[SOUTH](../imagenes/cinta_south_tira.png) &middot; [WEST](../imagenes/cinta_west_tira.png) &middot; [NORTH](../imagenes/cinta_north_tira.png)
+
+### Las dos caras
+
+Los seis ficheros de campo son **idénticos entre la cara A y la cara B**, byte a
+byte. Sólo cambia CONST, y sólo en **dos bytes** de relleno detrás de su último
+`ret` (0xAFD0–0xAFD1: 0xFF en la cara A, 0x00 en la B). Lo que cambia es el
+orden: la cara A pone CONST delante, para `BLOAD"CAS:",R`; la B pone delante los
+programas BASIC, para `RUN"CAS:"`.
+
+CONST no es un campo: son 12 KB de programa que se cargan sobre 0x8000, que es
+donde iría el cartucho. Comparte 2.803 bytes con la ROM en once tiras, y la más
+larga son **2.123 bytes** que son la tabla de patrones del cartucho (0xB324),
+reubicada. Así que todo apunta a que es el motor del juego para una máquina sin
+el cartucho puesto. Eso está medido; lo que **no** se cierra aquí es si funciona
+por su cuenta, que pediría ejecutarlo.
+
 ## La cabecera del hoyo es su paleta
 
 Cada mapa empieza con tres bytes que el cartucho copia a 0xE451. En el guión,
