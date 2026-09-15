@@ -27,7 +27,7 @@ La ROM **no se distribuye aqui**. Pon tu propio volcado en la raiz como
 | bytes explicados | 16.384 de 16.384 (100%) |
 | codigo trazado | 6.065 bytes |
 | datos identificados | 10.319 bytes en 57 rangos con nombre |
-| comentado | 1.290 comentarios de linea, 41,9% |
+| comentado | 1.291 comentarios de linea, 42,0% |
 | rutinas por debajo del 10% | 0 de 358 |
 
 Las anotaciones viven aparte del listado, ancladas a la direccion que explican,

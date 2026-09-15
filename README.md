@@ -26,7 +26,7 @@ The ROM is **not distributed here**. Put your own dump in the root as
 | bytes explained | 16,384 of 16,384 (100%) |
 | traced code | 6,065 bytes |
 | identified data | 10,319 bytes across 57 named ranges |
-| commented | 1,290 line comments, 41.9% |
+| commented | 1,291 line comments, 42.0% |
 | routines below 10% | 0 of 358 |
 
 The annotations live apart from the listing, anchored to the address they
