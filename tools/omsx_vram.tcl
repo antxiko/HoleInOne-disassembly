@@ -14,7 +14,7 @@ proc opcion {nombre porDefecto} {
     return $porDefecto
 }
 
-set ::SALIDA [opcion HIO_SALIDA {C:/Users/Antxiko/Documents/DES_ASM/HOLEINONE_DISAM/work/omsx}]
+set ::SALIDA [opcion HIO_SALIDA {C:/Users/Antxiko/Documents/DES_ASM/desensamblados/HOLEINONE_DISAM/work/omsx}]
 file mkdir $::SALIDA
 set ::n 0
 

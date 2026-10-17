@@ -19,7 +19,7 @@
 #   HG_CAMPO=<fichero.bin> openmsx -machine Philips_NMS_8250 \
 #       -cart holeinone.rom -script tools/omsx_call_golf.tcl
 proc opcion {n d} { global env ; if {[info exists env($n)]} { return $env($n) } ; return $d }
-set ::SALIDA [opcion HG_SALIDA "C:/Users/Antxiko/Documents/DES_ASM/HOLEINONE_DISAM/work/omsx/callgolf"]
+set ::SALIDA [opcion HG_SALIDA "C:/Users/Antxiko/Documents/DES_ASM/desensamblados/HOLEINONE_DISAM/work/omsx/callgolf"]
 set ::CAMPO  [opcion HG_CAMPO ""]
 set ::BASE   [expr {[opcion HG_BASE 0xC000]}]
 set ::PASO   [opcion HG_PASO "todo"]

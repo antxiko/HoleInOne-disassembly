@@ -7,7 +7,7 @@ proc opcion {nombre porDefecto} {
     if {[info exists env($nombre)]} { return $env($nombre) }
     return $porDefecto
 }
-set ::SALIDA [opcion HIO_SALIDA {C:/Users/Antxiko/Documents/DES_ASM/HOLEINONE_DISAM/work/omsx_juego}]
+set ::SALIDA [opcion HIO_SALIDA {C:/Users/Antxiko/Documents/DES_ASM/desensamblados/HOLEINONE_DISAM/work/omsx_juego}]
 file mkdir $::SALIDA
 set ::n 0
 proc vuelca {etiqueta} {
