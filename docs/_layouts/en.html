@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The game — Hole in One (HAL Laboratory, 1984)</title>
+<title>{{ page.title }} — Hole in One (HAL Laboratory, 1984)</title>
 <style>
 :root{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;--linea:#23262e;
   --rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}
@@ -82,19 +82,6 @@ footer{margin-top:5rem;padding-top:1.5rem;border-top:1px solid var(--linea);
 .galeria figcaption{color:var(--suave);font-size:13px;margin-top:.5rem}
 audio{display:block;width:100%;max-width:640px;margin:.75rem 0 1.5rem}
 </style>
-<div class="w"><nav class="top"><a href="index.html">Home</a><a href="GETTING-STARTED.html">Start</a><a href="THE-GAME.html" style=color:var(--tinta)>The game</a><a href="THE-CARTRIDGE.html">The cartridge</a><a href="THE-CODE.html">The code</a><a href="FINDINGS.html">Findings</a><a href="IN-THE-EMULATOR.html">In the emulator</a><a href="OPEN-QUESTIONS.html">Open questions</a><a href="es/EL-JUEGO.html" style="margin-left:auto;color:var(--oro)">Castellano</a></nav>
-<h1 id="the-game">The game</h1>
-<p>Eighteen holes seen from above, one per screen, with the scoreboard down a column on the left and the course filling the rest. <b>One or two</b> play, chosen from the start-up menu.</p>
-<h2 id="the-course">The course</h2>
-<p>Par 72 and 6,430 metres, split into four par 3s, ten par 4s and four par 5s. There is no table anywhere holding that card: the par comes from the tile that draws each hole&#x27;s tee, and the length is three ASCII digits stuck to the end of the map. Added up, the eighteen give a championship layout.</p>
-<table><tr><th>hole</th><th>par</th><th>metres</th><th></th><th>hole</th><th>par</th><th>metres</th></tr><tr><td>1</td><td>4</td><td>331</td><td></td><td>10</td><td>4</td><td>340</td></tr><tr><td>2</td><td>3</td><td>168</td><td></td><td>11</td><td>3</td><td>181</td></tr><tr><td>3</td><td>4</td><td>403</td><td></td><td>12</td><td>4</td><td>344</td></tr><tr><td>4</td><td>5</td><td>556</td><td></td><td>13</td><td>5</td><td>539</td></tr><tr><td>5</td><td>3</td><td>179</td><td></td><td>14</td><td>4</td><td>361</td></tr><tr><td>6</td><td>4</td><td>387</td><td></td><td>15</td><td>4</td><td>382</td></tr><tr><td>7</td><td>4</td><td>312</td><td></td><td>16</td><td>3</td><td>187</td></tr><tr><td>8</td><td>5</td><td>515</td><td></td><td>17</td><td>5</td><td>503</td></tr><tr><td>9</td><td>4</td><td>364</td><td></td><td>18</td><td>4</td><td>378</td></tr></table>
-<h2 id="the-shot">The shot</h2>
-<p>The left-hand panel carries the three things you have to decide - <b>POWER</b>, <b>CURVE</b> and <b>CLUB</b> - and each is picked off a meter that swings back and forth. The animation is not written as code: it is a script at 0x9B6E, with two-byte records (command and parameter) up to an 0xFF, and one of those commands fires sound track number 5. There are four entry points into the script, and 0x9B1F picks which one according to the step of the shot.</p>
-<p>Above them sit the <b>TOP</b>, each player&#x27;s stroke count (<b>SHOTS</b>), the hole, its par and its length in metres.</p>
-<h2 id="the-controls">The controls</h2>
-<p>They are read through the BIOS, <code>GTTRIG</code> for the button and <code>GTSTCK</code> for the direction, with the variable at 0xE42A saying whether it is keyboard or joystick. Both reads are <b>doubled</b>: the cartridge reads, reads again and only trusts the answer when the two agree, which is how you debounce without spending a timer.</p>
-<h2 id="it-plays-by-itself">It plays by itself</h2>
-<p>Leave it alone and the cartridge walks through the eighteen holes four seconds at a time, then starts over. Any press cuts the demo short and goes to the menu.</p>
-<h2 id="the-sound">The sound</h2>
-<p>Eight PSG tracks, picked by index from a pointer table at 0xBE3B, driven by an interpreter that runs on every frame&#x27;s interrupt. A byte with both top bits set is a note - the lower six index the period table at 0xBEF5 - and with the top bits clear it is a control command: write a single PSG register, change the envelope, call and return from another track, or stop.</p>
+<div class="w"><nav class="top"><a href="index.html"{% if page.name == "index.md" %} style=color:var(--tinta){% endif %}>Home</a><span style="opacity:.35">|</span><a href="THE-GAME.html"{% if page.name == "THE-GAME.md" %} style=color:var(--tinta){% endif %}>The game</a><a href="THE-PICTURES.html"{% if page.name == "THE-PICTURES.md" %} style=color:var(--tinta){% endif %}>What the cartridge draws</a><span style="opacity:.35">|</span><a href="CURIOSITIES.html"{% if page.name == "CURIOSITIES.md" %} style=color:var(--tinta){% endif %}>Curiosities</a><span style="opacity:.35">|</span><a href="UNDER-THE-HOOD.html"{% if page.name == "UNDER-THE-HOOD.md" %} style=color:var(--tinta){% endif %}>Under the hood</a><a href="es/{% case page.name %}{% when "THE-GAME.md" %}EL-JUEGO.html{% when "THE-PICTURES.md" %}LAS-IMAGENES.html{% when "CURIOSITIES.md" %}CURIOSIDADES.html{% when "UNDER-THE-HOOD.md" %}POR-DENTRO.html{% else %}index.html{% endcase %}" style="margin-left:auto;color:var(--oro)">Castellano</a></nav>
+{{ content }}
 <footer><p><em>Hole in One</em> was published by HAL Laboratory for the MSX in 1984, in a 16 KB cartridge. All rights in the game remain with their holders. This is preservation, study and documentation work, and the cartridge image is not distributed.</p></footer></div>

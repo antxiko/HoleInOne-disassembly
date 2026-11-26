@@ -62,12 +62,12 @@ stuck behind the byte that closes each map.
 
 | | |
 |---|---|
-| [Getting started](docs/GETTING-STARTED.md) | what you need and what each command does |
+| [Getting started](docs/UNDER-THE-HOOD.md) | what you need and what each command does |
 | [The game](docs/THE-GAME.md) | eighteen holes, par 72, and a shot decided on three swinging meters |
-| [The cartridge](docs/THE-CARTRIDGE.md) | two header hooks, and the `GOLF` command it registers in BASIC |
-| [The code](docs/THE-CODE.md) | two sibling decompressors and three script interpreters |
-| [Findings](docs/FINDINGS.md) | the hole header that is its own palette, and a wordmark that overruns |
-| [In the emulator](docs/IN-THE-EMULATOR.md) | what can be measured, and how |
-| [Open questions](docs/OPEN-QUESTIONS.md) | what is not settled yet |
+| [The cartridge](docs/UNDER-THE-HOOD.md) | two header hooks, and the `GOLF` command it registers in BASIC |
+| [The code](docs/UNDER-THE-HOOD.md) | two sibling decompressors and three script interpreters |
+| [Findings](docs/CURIOSITIES.md) | the hole header that is its own palette, and a wordmark that overruns |
+| [In the emulator](docs/UNDER-THE-HOOD.md) | what can be measured, and how |
+| [Open questions](docs/CURIOSITIES.md) | what is not settled yet |
 
 See `LEGAL-NOTICE.md`.

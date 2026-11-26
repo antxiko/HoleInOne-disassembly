@@ -131,7 +131,7 @@ class TestCampoContinuo(unittest.TestCase):
     def test_las_cifras_de_la_web_son_las_medidas(self):
         """make_web.py declara las cuatro cifras como constantes. Si alguien
         cambia el binario, la medida o el texto por su cuenta, esto lo caza."""
-        import make_web as W
+        import contenido_web as W
         for nombre, clave in (("JUNTURA", "juntura"),
                               ("JUNTURA_INV", "invertido"),
                               ("BASE_PEGADAS", "vecinas"),

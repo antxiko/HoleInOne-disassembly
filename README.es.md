@@ -64,12 +64,12 @@ tres digitos ASCII pegados detras del byte que cierra cada mapa.
 
 | | |
 |---|---|
-| [Empezar](docs/es/EMPEZAR.md) | que hace falta y que hace cada orden |
+| [Empezar](docs/es/POR-DENTRO.md) | que hace falta y que hace cada orden |
 | [El juego](docs/es/EL-JUEGO.md) | dieciocho hoyos, par 72, y un golpe que se decide en tres medidores |
-| [El cartucho](docs/es/EL-CARTUCHO.md) | dos ganchos en la cabecera, y el comando `GOLF` que registra en BASIC |
-| [El codigo](docs/es/EL-CODIGO.md) | dos descompresores hermanos y tres interpretes de guion |
-| [Hallazgos](docs/es/HALLAZGOS.md) | la cabecera del hoyo que es su propia paleta, y un rotulo que se pasa de largo |
-| [En el emulador](docs/es/EN-EL-EMULADOR.md) | que se puede medir, y como |
-| [Preguntas abiertas](docs/es/PREGUNTAS-ABIERTAS.md) | lo que aun no esta cerrado |
+| [El cartucho](docs/es/POR-DENTRO.md) | dos ganchos en la cabecera, y el comando `GOLF` que registra en BASIC |
+| [El codigo](docs/es/POR-DENTRO.md) | dos descompresores hermanos y tres interpretes de guion |
+| [Hallazgos](docs/es/CURIOSIDADES.md) | la cabecera del hoyo que es su propia paleta, y un rotulo que se pasa de largo |
+| [En el emulador](docs/es/POR-DENTRO.md) | que se puede medir, y como |
+| [Preguntas abiertas](docs/es/CURIOSIDADES.md) | lo que aun no esta cerrado |
 
 Ver `AVISO-LEGAL.md`.

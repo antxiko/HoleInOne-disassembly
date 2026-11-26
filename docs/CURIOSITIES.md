@@ -1,6 +1,8 @@
-# Findings
+# Curiosities
 
-## The eighteen holes are one single map
+## Findings
+
+### The eighteen holes are one single map
 
 The eighteen screens are not eighteen separate backdrops. They are windows onto
 one course of **20 × 415 cells**, stacked with hole 1 at the southern end and
@@ -37,7 +39,7 @@ That number was right and the reading was backwards: it compared the *bottom* of
 hole *n* against the *top* of hole *n*+1, which is the stack upside down. The
 issue had said "bottom to top" plainly enough.
 
-## CALL GOLF loads a course that is not in the ROM
+### CALL GOLF loads a course that is not in the ROM
 
 The AB header at 0x8000 declares INIT at 0x8028 *and* STATEMENT at 0x8010, and
 [theNestruo](https://github.com/theNestruo) explained in issue #2 what the
@@ -59,7 +61,7 @@ address is in (0xE000) when CALL GOLF runs is the course that gets played.
 Nothing in `init`'s setup touches it: it clears 0xE005–0xE01E and puts the stack
 at 0xF300, so 0xE000–0xE004 survive.
 
-### Proven by writing a course and playing it
+#### Proven by writing a course and playing it
 
 `tools/campo.py` writes eighteen holes in the cartridge's own format — a
 straight sand fairway, a lake that swaps sides, and a bar of water on row 1 that
@@ -79,7 +81,7 @@ The scoreboard reads them too: the attract mode shows HOLE 2, PAR 4, 302 m,
 which are the par and the length written into the generated hole 2 and are not
 the ROM's 168 m par 3.
 
-### The format
+#### The format
 
     table       eighteen 2-byte pointers, in playing order
     each hole   three header bytes, the script, a 0x21, three ASCII digits
@@ -94,7 +96,7 @@ The generated course is re-read with the same interpreter that reads the ROM's,
 and all eighteen come back with their 480 cells intact — which is the check that
 the format is understood rather than merely described.
 
-## The tape: three more courses, and HAL's own instructions
+### The tape: three more courses, and HAL's own instructions
 
 *Hole In One Extension Course* (HAL Laboratory, 1985) is a two-sided tape that
 holds **three more eighteen-hole courses** for this cartridge. It is what the
@@ -127,7 +129,7 @@ does exactly what `init` does in the ROM — only pointing at RAM:
 Then `CALL GOLF` enters at 0x8041, past the two writes that would have pointed
 0xE000 back at the ROM. That is the mechanism, and the tape is the manual.
 
-### The three courses
+#### The three courses
 
 They are read with the same interpreter that reads the cartridge's, and the same
 tiles draw them — because it is the same format, byte for byte:
@@ -140,7 +142,7 @@ tiles draw them — because it is the same format, byte for byte:
 
 WEST is a par 73, which the ROM course never is.
 
-### And all three are one continuous strip too
+#### And all three are one continuous strip too
 
 The stacking theNestruo found in the cartridge's course is not a one-off: it is
 how this studio built all four of them. Measured the same way, with the same
@@ -158,7 +160,7 @@ Four courses, four continuous maps, hole 1 south and hole 18 north in every one.
 The three courses stacked into the strips they form, hole 1 at the bottom:
 [SOUTH](imagenes/cinta_south_tira.png) &middot; [WEST](imagenes/cinta_west_tira.png) &middot; [NORTH](imagenes/cinta_north_tira.png)
 
-### The two sides, and how each one is loaded
+#### The two sides, and how each one is loaded
 
 The six course files are **identical between side A and side B**, byte for byte.
 Only CONST differs, and only in **two bytes** of padding after its last `ret`
@@ -186,7 +188,7 @@ it hands control back to the BIOS and the machine finishes booting into BASIC,
 with `CALL GOLF` already registered. Which is exactly what the tape's three
 BASIC programs ask for.
 
-### CONST is the course editor
+#### CONST is the course editor
 
 CONST is not a course, and it is not — as this page used to say — the game's
 engine for a machine with no cartridge: that reading collapses once you know
@@ -212,7 +214,7 @@ including the club table and the sprite sheet: the 1986 cartridge ships a
 `GAME >>CONSTRUCTION` mode and a `COURSE >>USER` slot, which is this tape's
 editor built in.
 
-## A hole's header is its palette
+### A hole's header is its palette
 
 Every map starts with three bytes the cartridge copies to 0xE451. In the script,
 a `0x3n`, `0x4n` or `0x5n` byte repeats one of those three *n*+1 times.
@@ -222,7 +224,7 @@ nibble, and the table it reads from starts at **0xE44E**, three bytes before the
 header. So 3, 4 and 5 land right on it. There is no palette table anywhere;
 there is an offset that makes the hole's header *be* the palette.
 
-## Par and length live inside the map
+### Par and length live inside the map
 
 There is no hole card either. The **par** is told by the tile that draws the
 tee: 0xD9 is a par 3, 0xDD a par 4 and 0xE3 a par 5, and the interpreter takes
@@ -232,7 +234,7 @@ writes them out as they are with an 'm' beside them.
 
 Add the eighteen up and you get par 72 and 6,430 metres.
 
-## One pattern table for all three thirds
+### One pattern table for all three thirds
 
 The MSX's SCREEN 2 is three independent thirds: for all three to hold the same
 thing you have to write it three times. 0x9505 makes the six calls - three of
@@ -240,7 +242,7 @@ patterns and three of colour - but **0x9834 sets `DE=0xB324` again on every
 one**, so all three decompress the same source. The game's entire pattern table
 is 1,613 compressed bytes.
 
-## The wordmark is loaded by entering halfway into an instruction
+### The wordmark is loaded by entering halfway into an instruction
 
 0x9505 is an `or 0AFh`, that is, the two bytes `F6 AF`. Call there and A comes
 out non-zero, the Z flag goes clear, and the six calls that follow load the long
@@ -256,7 +258,7 @@ you come in, and each entry picks a set of tables. The short ones write 112
 bytes - fourteen tiles, 0x10 to 0x1D - on top of what was already there: they
 are the letters of HOLE IN ONE.
 
-## The wordmark's two tables overrun by eight bytes
+### The wordmark's two tables overrun by eight bytes
 
 They fall short: they give 104 of the 112 bytes that have to be written. Since
 the decompressor stops on the VRAM pointer and not on the source, it keeps
@@ -267,7 +269,7 @@ code at 0xBE0D.
 All sixteen bytes sit like that in the emulator's VRAM. And it never shows,
 because nothing names tile 0x1D: the wordmark's two halves stop at 0x1C.
 
-## The greens use exactly the tiles the wordmark overwrites
+### The greens use exactly the tiles the wordmark overwrites
 
 The three putting greens are drawn with tiles 0x10 to 0x1F - the fourteen the
 wordmark overwrites, plus two. The eighteen holes, on the other hand, do not
@@ -278,9 +280,50 @@ without reloading anything - checked: the pattern and colour tables come out
 identical to the title's across six dumps with the game running - and only has
 to bring the long tables back when it is time to putt.
 
-## Ten columns for the scoreboard, twenty for the course
+### Ten columns for the scoreboard, twenty for the course
 
 0x9571 writes ten cells per row and skips twenty-two, twenty-four times over: the
 panel fills columns 1 to 10. 0x9A66 dumps the hole's 480 cells as twenty columns
 by twenty-four rows from 0x180B, which is column 11. Neither half is drawn
 centred, so they never collide.
+
+## Open questions
+
+The whole binary is explained and everything it draws is checked against the
+emulator. What is left are loose ends of detail.
+
+### The two tables never seen on screen
+
+0xBB6F and 0xBCA9 decompress 408 bytes each into VRAM 0x1168-0x1300 and
+0x3168-0x3300, that is, patterns and their colour for tiles 0x2D to 0x5F of the
+third third. 0x9A92 loads them, along with the hole and par markers.
+
+The format is clear and fits its neighbours without a gap, but **none of the
+dumps taken reaches that screen**, so its content is not checked against VRAM
+the way the rest is. Getting there in the emulator and dumping would settle it.
+
+### When the long tables come back
+
+The greens use tiles 0x10 to 0x1F, which the title's wordmark overwrites, and
+0x9ABD reloads the third third from the long tables. The exact path by which the
+other two thirds get reloaded before putting is still to be tied down.
+
+### Breaking down the shot icons
+
+0x9BCF holds the offsets and the small graphic pieces of the POWER, CURVE and
+CLUB meter. The first seven bytes are the offsets for indices 0 to 6 used by the
+script at 0x9B6E; the rest are more offsets and fragments, not broken down block
+by block.
+
+### The three-record table at 0x84EE
+
+Three eight-byte records, indexed from 0x8491 with `((0xE01C)-3)*8 + (0xE45B)`.
+Only fields +0 and +4 of each record are confirmed.
+
+### The sound, measured but not heard
+
+The eight PSG tracks are followed byte by byte with the same interpreter the
+code uses, and that is where the highest note they play - number 36, exactly
+where the period table ends - comes from. That simulation is **not checked
+against the emulator**, unlike the screens. It counts as very likely, not as
+confirmed by a second source.
